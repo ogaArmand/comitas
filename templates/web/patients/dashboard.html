@@ -1,0 +1,262 @@
+{% extends 'web/base.html' %}
+{% block title %}Mon espace — Comitas e-Health{% endblock %}
+{% block page_title %}Mon espace santé{% endblock %}
+
+{% block content %}
+
+{# ── Hero patient ── #}
+
+<div style="background:linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, #1E318A 100%);
+            border-radius:var(--radius-xl);padding:28px 32px;margin-bottom:28px;
+            position:relative;overflow:hidden;">
+  <div style="position:absolute;inset:0;background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:48px 48px;pointer-events:none;"></div>
+
+  {# ECG décoratif #}
+  <div style="position:absolute;bottom:0;left:0;right:0;height:40px;opacity:.12;overflow:hidden;">
+    <svg viewBox="0 0 800 40" fill="none" xmlns="http://www.w3.org/2000/svg"
+         style="width:100%;height:100%;" preserveAspectRatio="none">
+      <polyline points="0,20 60,20 70,5 80,35 90,5 100,35 110,20 200,20 260,20 270,5 280,35 290,5 300,35 310,20 400,20 460,20 470,5 480,35 490,5 500,35 510,20 600,20 660,20 670,5 680,35 690,5 700,35 710,20 800,20"
+        stroke="white" stroke-width="1.5" fill="none"/>
+    </svg>
+  </div>
+
+  <div style="position:relative;z-index:1;display:flex;align-items:center;
+              justify-content:space-between;flex-wrap:wrap;gap:16px;">
+    <div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+                  color:rgba(255,255,255,.4);margin-bottom:8px;">Mon espace santé</div>
+                  
+      <div style="font-family:var(--serif);font-size:26px;font-weight:700;color:white;
+                  letter-spacing:-.02em;margin-bottom:4px;">
+        Bonjour, {{ request.user.first_name }} 👋
+      </div>
+      <div style="font-size:13px;color:rgba(255,255,255,.55);">{{ today|date:"l d F Y" }}</div>
+    </div>
+    {% if patient %}
+    <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                border-radius:16px;padding:16px 20px;text-align:right;backdrop-filter:blur(10px);">
+      <div style="font-size:10px;color:rgba(255,255,255,.4);margin-bottom:4px;
+                  text-transform:uppercase;letter-spacing:.1em;">Référence patient</div>
+      <div style="font-family:var(--serif);font-size:16px;font-weight:700;color:white;">
+        {{ patient.reference }}
+      </div>
+      <div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:3px;">
+        {{ patient.get_blood_type_display|default:"Groupe non renseigné" }}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+{# ── Métriques ── #}
+<div class="metrics-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Prochains RDV</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.8">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <path d="M16 2v4M8 2v4M3 10h18"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ upcoming_count }}</div>
+    <div class="metric-sub up">À venir</div>
+  </div>
+
+  <div class="metric-card {% if pending_invoices_count %}red{% endif %}">
+    <div class="metric-top">
+      <span class="metric-label">Factures en attente</span>
+      <div class="metric-icon" style="background:var(--red-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ pending_invoices_count }}</div>
+    <div class="metric-sub {% if pending_invoices_count %}down{% else %}up{% endif %}">
+      {% if pending_invoices_count %}À régler{% else %}Tout est à jour{% endif %}
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Prendre un RDV</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:18px;">En ligne</div>
+    <div class="metric-sub">
+      <a href="{% url 'web:appointment-create' %}"
+         style="color:var(--success);font-weight:600;">Demander →</a>
+    </div>
+  </div>
+
+</div>
+
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  {# ── Prochains RDV ── #}
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Prochains rendez-vous
+      </span>
+      <a href="{% url 'web:patient-self-appointments' %}"
+         class="btn btn-ghost btn-sm">Voir tout →</a>
+    </div>
+    {% if upcoming %}
+    <div style="padding:8px;">
+      {% for appt in upcoming %}
+      <div style="background:var(--grey-50);border:1px solid var(--grey-200);
+                  border-radius:var(--radius);padding:14px;margin-bottom:8px;
+                  transition:transform .18s var(--ease),border-color .18s;"
+           onmouseover="this.style.transform='translateX(3px)';this.style.borderColor='rgba(26,43,109,.2)'"
+           onmouseout="this.style.transform='none';this.style.borderColor='var(--grey-200)'">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <strong style="font-family:var(--serif);font-size:15px;color:var(--navy);">
+            {{ appt.scheduled_at|date:"d/m/Y à H:i" }}
+          </strong>
+          {% if appt.status == 'confirmed' %}
+            <span class="badge badge-green">Confirmé</span>
+          {% else %}
+            <span class="badge badge-amber">En attente</span>
+          {% endif %}
+        </div>
+        <div style="font-size:12px;color:var(--grey-500);">
+          {{ appt.get_appt_type_display }}
+          {% if appt.doctor %}· Dr. {{ appt.doctor.get_full_name }}{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:32px;">
+      <div class="empty-state-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <path d="M16 2v4M8 2v4M3 10h18"/>
+        </svg>
+      </div>
+      <div class="empty-state-title">Aucun rendez-vous à venir</div>
+      <div class="empty-state-sub" style="margin-top:10px;">
+        <a href="{% url 'web:appointment-create' %}" class="btn btn-primary btn-sm">
+          + Prendre un rendez-vous
+        </a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    {# Factures en attente #}
+    {% if pending_invoices %}
+    <div class="card" style="margin-bottom:16px;background:var(--red-light);
+                              border-color:rgba(204,31,45,.15);">
+      <div style="font-family:var(--serif);font-size:13px;font-weight:700;
+                  color:var(--red);margin-bottom:10px;">
+        💳 Factures à régler ({{ pending_invoices_count }})
+      </div>
+      {% for inv in pending_invoices %}
+      <div style="background:white;border-radius:8px;padding:10px 12px;
+                  display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--navy);">{{ inv.reference }}</div>
+          <div style="font-size:11px;color:var(--grey-400);">{{ inv.created_at|date:"d/m/Y" }}</div>
+        </div>
+        <span style="font-weight:700;font-size:13px;color:var(--red);">
+          {{ inv.total|floatformat:0 }} FCFA
+        </span>
+      </div>
+      {% endfor %}
+      <a href="{% url 'web:patient-self-invoices' %}"
+         class="btn btn-outline btn-sm"
+         style="width:100%;justify-content:center;margin-top:6px;
+                border-color:var(--red);color:var(--red);">
+        Voir toutes mes factures →
+      </a>
+    </div>
+    {% endif %}
+
+    {# Dernières consultations #}
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px;">
+      <div style="padding:14px 20px;border-bottom:1px solid var(--grey-200);">
+        <span style="font-family:var(--serif);font-size:13px;font-weight:700;color:var(--navy);">
+          Dernières consultations
+        </span>
+      </div>
+      {% if recent_consultations %}
+      <div class="table-wrap" style="border:none;border-radius:0;">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Médecin</th><th>Diagnostic</th></tr>
+          </thead>
+          <tbody>
+            {% for c in recent_consultations %}
+            <tr>
+              <td style="font-size:12px;color:var(--grey-500);">{{ c.consulted_at|date:"d/m/Y" }}</td>
+              <td style="font-size:12px;font-weight:600;color:var(--navy);">
+                {% if c.doctor %}Dr. {{ c.doctor.get_full_name }}{% else %}—{% endif %}
+              </td>
+              <td style="font-size:12px;color:var(--grey-500);max-width:140px;
+                         overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                {{ c.diagnosis|default:"—" }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:20px;">
+        <div class="empty-state-title">Aucune consultation</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Ordonnances récentes #}
+    {% if recent_prescriptions %}
+    <div class="card">
+      <div style="font-family:var(--serif);font-size:13px;font-weight:700;
+                  color:var(--navy);margin-bottom:12px;">Ordonnances récentes</div>
+      {% for p in recent_prescriptions %}
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  padding:8px 0;border-bottom:1px solid var(--grey-100);">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--navy);">{{ p.reference }}</div>
+          <div style="font-size:11px;color:var(--grey-400);">
+            {{ p.created_at|date:"d/m/Y" }}
+            {% if p.doctor %}· Dr. {{ p.doctor.get_full_name }}{% endif %}
+          </div>
+        </div>
+        {% if p.valid_until %}
+        <span style="font-size:11px;color:var(--grey-400);">
+          Valide jusqu'au {{ p.valid_until|date:"d/m/Y" }}
+        </span>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <a href="{% url 'web:patient-self-prescriptions' %}"
+         class="btn btn-ghost btn-sm" style="margin-top:10px;">
+        Toutes mes ordonnances →
+      </a>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% endblock %}

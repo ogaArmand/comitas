@@ -1,0 +1,161 @@
+{% extends 'web/base.html' %}
+{% load web_extras %}
+{% block title %}{{ patient.full_name }} — Comitas e-Health{% endblock %}
+{% block page_title %}
+  <div style="display:flex;align-items:center;gap:10px;">
+    <a href="{% url 'web:patients' %}" style="color:var(--text-muted);text-decoration:none;font-weight:400;">Patients</a>
+    <span style="color:var(--border);">/</span>
+    {{ patient.full_name }}
+  </div>
+{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:appointments' %}?patient={{ patient.pk }}" class="btn btn-outline btn-sm">Prendre RDV</a>
+  <a href="{% url 'web:consultation-create' %}?patient={{ patient.pk }}" class="btn btn-primary btn-sm">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Nouvelle consultation
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<div class="grid-2" style="margin-bottom:20px;">
+
+  <!-- Carte patient -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:0.5px solid var(--border);">
+      <div class="avatar" style="width:52px;height:52px;font-size:16px;background:var(--blue);color:#fff;">
+        {{ patient.first_name|first|upper }}{{ patient.last_name|first|upper }}
+      </div>
+      <div>
+        <div style="font-size:17px;font-weight:600;">{{ patient.full_name }}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">{{ patient.reference }}</div>
+        <span class="badge badge-green" style="margin-top:6px;">Actif</span>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">
+      <div><div style="color:var(--text-muted);font-size:11px;margin-bottom:2px;">Âge</div><strong>{{ patient.age }} ans</strong></div>
+      <div><div style="color:var(--text-muted);font-size:11px;margin-bottom:2px;">Sexe</div><strong>{{ patient.get_gender_display }}</strong></div>
+      <div><div style="color:var(--text-muted);font-size:11px;margin-bottom:2px;">Téléphone</div><strong>{{ patient.phone }}</strong></div>
+      <div><div style="color:var(--text-muted);font-size:11px;margin-bottom:2px;">Email</div><strong>{{ patient.email|default:"—" }}</strong></div>
+      <div><div style="color:var(--text-muted);font-size:11px;margin-bottom:2px;">Commune</div><strong>{{ patient.commune|default:"—" }}</strong></div>
+      <div><div style="color:var(--text-muted);font-size:11px;margin-bottom:2px;">Groupe sanguin</div><strong>{{ patient.blood_type|default:"—" }}</strong></div>
+      <div style="grid-column:1/-1;"><div style="color:var(--text-muted);font-size:11px;margin-bottom:2px;">Adresse</div><strong>{{ patient.address|default:"—" }}</strong></div>
+    </div>
+  </div>
+
+  <!-- Antécédents -->
+  <div class="card">
+    <div class="card-title">Antécédents médicaux</div>
+    {% if patient.chronic_diseases %}
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Maladies chroniques</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          {% for d in patient.chronic_diseases|split:"," %}
+            <span class="badge badge-blue">{{ d|strip }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    {% if patient.allergies %}
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Allergies</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          {% for a in patient.allergies|split:"," %}
+            <span class="badge badge-red">{{ a|strip }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    {% if patient.emergency_contact_name %}
+      <div style="padding-top:12px;border-top:0.5px solid var(--border);">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Contact d'urgence</div>
+        <div style="font-weight:500;">{{ patient.emergency_contact_name }}</div>
+        <div style="font-size:12px;color:var(--text-muted);">{{ patient.emergency_contact_phone }}</div>
+      </div>
+    {% endif %}
+    {% if not patient.chronic_diseases and not patient.allergies %}
+      <div style="color:var(--text-muted);font-size:13px;">Aucun antécédent renseigné</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Consultations -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title">
+    Historique des consultations
+    <a href="{% url 'web:consultation-create' %}?patient={{ patient.pk }}" class="btn btn-primary btn-sm">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      Nouvelle
+    </a>
+  </div>
+  {% if consultations %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Référence</th><th>Motif</th><th>Médecin</th><th>Signes vitaux</th><th>Date</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for c in consultations %}
+          <tr>
+            <td style="font-family:monospace;font-size:12px;">{{ c.reference }}</td>
+            <td style="max-width:200px;">
+              <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ c.chief_complaint }}</div>
+            </td>
+            <td>{{ c.doctor.full_name|default:"—" }}</td>
+            <td>
+              {% if c.vital_signs %}
+                <span style="font-size:12px;color:var(--text-muted);">
+                  {% if c.vital_signs.blood_pressure %}{{ c.vital_signs.blood_pressure }} mmHg · {% endif %}
+                  {% if c.vital_signs.heart_rate %}{{ c.vital_signs.heart_rate }} bpm{% endif %}
+                </span>
+              {% else %}—{% endif %}
+            </td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ c.consulted_at|date:"d/m/Y H:i" }}</td>
+            <td><a href="{% url 'web:consultation-detail' c.pk %}" class="btn btn-outline btn-sm">Voir</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align:center;padding:32px;color:var(--text-muted);">Aucune consultation enregistrée</div>
+  {% endif %}
+</div>
+
+<!-- Factures -->
+<div class="card">
+  <div class="card-title">
+    Factures
+    <a href="{% url 'web:invoices' %}?patient={{ patient.pk }}" class="btn btn-outline btn-sm">Voir tout</a>
+  </div>
+  {% if invoices %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Référence</th><th>Total</th><th>Statut</th><th>Date</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for inv in invoices %}
+          <tr>
+            <td style="font-family:monospace;font-size:12px;">{{ inv.reference }}</td>
+            <td style="font-weight:500;color:var(--blue);">{{ inv.total|floatformat:0 }} FCFA</td>
+            <td>
+              {% if inv.status == 'paid' %}<span class="badge badge-green">Payée</span>
+              {% elif inv.status == 'pending' %}<span class="badge badge-amber">En attente</span>
+              {% elif inv.status == 'cancelled' %}<span class="badge badge-red">Annulée</span>
+              {% endif %}
+            </td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ inv.created_at|date:"d/m/Y" }}</td>
+            <td><a href="{% url 'web:invoice-detail' inv.pk %}" class="btn btn-outline btn-sm">Voir</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align:center;padding:24px;color:var(--text-muted);">Aucune facture</div>
+  {% endif %}
+</div>
+
+{% endblock %}

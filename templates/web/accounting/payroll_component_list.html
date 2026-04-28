@@ -1,0 +1,162 @@
+{% extends 'web/base.html' %}
+{% block title %}Composants de paie — Comitas{% endblock %}
+{% block page_title %}Composants de paie{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'web:payroll-run-list' %}" class="btn btn-outline btn-sm">
+  Lancements de paie
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Composants de paie</div>
+    <div class="page-header-sub">
+      Primes, indemnités, retenues salariales, charges patronales et retenues fiscales.
+    </div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px 20px;margin-bottom:20px;">
+  <form method="get" class="filter-bar" style="margin-bottom:0;display:flex;gap:10px;flex-wrap:wrap;">
+    <input
+      type="text"
+      name="q"
+      value="{{ request.GET.q }}"
+      placeholder="Code, nom ou libellé"
+      style="min-width:240px;"
+    >
+
+    <select name="component_type">
+      <option value="">Tous les types</option>
+      {% for value, label in component_types %}
+        <option value="{{ value }}" {% if request.GET.component_type == value %}selected{% endif %}>
+          {{ label }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <select name="is_active">
+      <option value="">Tous</option>
+      <option value="true" {% if request.GET.is_active == 'true' %}selected{% endif %}>Actifs</option>
+      <option value="false" {% if request.GET.is_active == 'false' %}selected{% endif %}>Inactifs</option>
+    </select>
+
+    <button type="submit" class="btn btn-primary btn-sm">
+      Filtrer
+    </button>
+  </form>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Nom</th>
+          <th>Type</th>
+          <th>Calcul</th>
+          <th>Montant</th>
+          <th>Taux</th>
+          <th>Compte</th>
+          <th>Journal</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        {% for component in components %}
+        <tr>
+          <td>
+            <strong>{{ component.code }}</strong>
+          </td>
+
+          <td>
+            <div style="font-weight:700;">{{ component.name }}</div>
+            {% if component.label %}
+              <div style="font-size:12px;color:var(--grey-500);margin-top:4px;">
+                {{ component.label }}
+              </div>
+            {% endif %}
+          </td>
+
+          <td>
+            {% if component.component_type == 'earning' %}
+              <span class="badge badge-green">Gain</span>
+            {% elif component.component_type == 'deduction' %}
+              <span class="badge badge-red">Retenue salariale</span>
+            {% elif component.component_type == 'employer_charge' %}
+              <span class="badge badge-blue">Charge patronale</span>
+            {% elif component.component_type == 'tax' %}
+              <span class="badge badge-grey">Retenue fiscale</span>
+            {% else %}
+              <span class="badge badge-grey">{{ component.component_type }}</span>
+            {% endif %}
+          </td>
+
+          <td>
+            {% if component.calculation_method == 'fixed' %}
+              <span class="badge badge-blue">Montant fixe</span>
+            {% elif component.calculation_method == 'percentage' %}
+              <span class="badge badge-green">Pourcentage</span>
+            {% elif component.calculation_method == 'manual' %}
+              <span class="badge badge-grey">Saisie manuelle</span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+
+          <td>
+            {{ component.amount|floatformat:2 }}
+          </td>
+
+          <td>
+            {{ component.rate|floatformat:2 }}
+          </td>
+
+          <td>
+            {% if component.account %}
+              {{ component.account.number }} - {{ component.account.name }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+
+          <td>
+            {% if component.journal %}
+              {{ component.journal.code }} - {{ component.journal.name }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+
+          <td>
+            {% if component.is_active %}
+              <span class="badge badge-green">Actif</span>
+            {% else %}
+              <span class="badge badge-grey">Inactif</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <div class="empty-state-title">Aucun composant de paie</div>
+              <div class="empty-state-sub">
+                Configure les composants avant de lancer la paie.
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

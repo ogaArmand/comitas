@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Bulletin {{ payslip.reference|default:"de salaire" }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 14mm 18mm 14mm;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      color: #1f2937;
+      margin: 0;
+      padding: 0;
+    }
+
+    .document {
+      width: 100%;
+    }
+
+    .header {
+      display: table;
+      width: 100%;
+      margin-bottom: 18px;
+      border-bottom: 2px solid #1d4ed8;
+      padding-bottom: 12px;
+    }
+
+    .header-left,
+    .header-right {
+      display: table-cell;
+      vertical-align: top;
+      width: 50%;
+    }
+
+    .company-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: #111827;
+      margin-bottom: 4px;
+    }
+
+    .company-meta {
+      font-size: 11px;
+      line-height: 1.5;
+      color: #4b5563;
+    }
+
+    .document-title {
+      text-align: right;
+      font-size: 20px;
+      font-weight: 800;
+      color: #1d4ed8;
+      margin-bottom: 6px;
+    }
+
+    .document-subtitle {
+      text-align: right;
+      font-size: 11px;
+      color: #4b5563;
+      line-height: 1.5;
+    }
+
+    .section {
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #111827;
+      margin-bottom: 8px;
+      padding: 6px 8px;
+      background: #eff6ff;
+      border-left: 4px solid #1d4ed8;
+    }
+
+    .info-grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+    }
+
+    .info-grid td {
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      vertical-align: top;
+    }
+
+    .label {
+      width: 26%;
+      font-weight: 700;
+      background: #f9fafb;
+      color: #374151;
+    }
+
+    .value {
+      width: 24%;
+    }
+
+    table.table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    .table th,
+    .table td {
+      border: 1px solid #d1d5db;
+      padding: 7px 8px;
+      vertical-align: middle;
+    }
+
+    .table th {
+      background: #f3f4f6;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .type-pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #374151;
+    }
+
+    .summary {
+      width: 48%;
+      margin-left: auto;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    .summary td {
+      border: 1px solid #d1d5db;
+      padding: 8px 10px;
+    }
+
+    .summary .label-cell {
+      background: #f9fafb;
+      font-weight: 700;
+    }
+
+    .summary .final-row td {
+      background: #eff6ff;
+      font-size: 14px;
+      font-weight: 800;
+      color: #1d4ed8;
+    }
+
+    .notes {
+      border: 1px solid #d1d5db;
+      padding: 10px 12px;
+      min-height: 54px;
+      line-height: 1.5;
+    }
+
+    .signature-wrap {
+      display: table;
+      width: 100%;
+      margin-top: 28px;
+    }
+
+    .signature-box {
+      display: table-cell;
+      width: 50%;
+      vertical-align: top;
+      padding-top: 12px;
+    }
+
+    .signature-line {
+      margin-top: 42px;
+      border-top: 1px solid #6b7280;
+      width: 80%;
+      padding-top: 6px;
+      font-size: 11px;
+      color: #4b5563;
+    }
+
+    .footer {
+      margin-top: 18px;
+      font-size: 10px;
+      color: #6b7280;
+      text-align: center;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="document">
+
+    <div class="header">
+      <div class="header-left">
+        <div class="company-name">COMITAS</div>
+        <div class="company-meta">
+          Bulletin de salaire<br>
+          {% if payslip.payroll_run.period %}
+            Période comptable : {{ payslip.payroll_run.period.name }}<br>
+          {% endif %}
+          Référence : {{ payslip.reference|default:"—" }}
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="document-title">BULLETIN DE SALAIRE</div>
+        <div class="document-subtitle">
+          Mois : {{ payslip.payroll_run.month|stringformat:"02d" }}/{{ payslip.payroll_run.year }}<br>
+          {% if payslip.paid_at %}
+            Date de paiement : {{ payslip.paid_at|date:"d/m/Y" }}
+          {% else %}
+            Date d’édition : {% now "d/m/Y" %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Informations générales</div>
+      <table class="info-grid">
+        <tr>
+          <td class="label">Employé</td>
+          <td class="value">{{ payslip.employee }}</td>
+          <td class="label">Profil de paie</td>
+          <td class="value">{{ payslip.payroll_profile|default:"—" }}</td>
+        </tr>
+        <tr>
+          <td class="label">Tiers</td>
+          <td class="value">{{ payslip.third_party|default:"—" }}</td>
+          <td class="label">Mode de paiement</td>
+          <td class="value">
+            {% if payslip.payment_method == 'bank_transfer' %}
+              Virement bancaire
+            {% elif payslip.payment_method == 'cash' %}
+              Espèces
+            {% elif payslip.payment_method == 'mobile_money' %}
+              Mobile Money
+            {% else %}
+              {{ payslip.payment_method|default:"—" }}
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <td class="label">Statut</td>
+          <td class="value">
+            {% if payslip.status == 'draft' %}
+              Brouillon
+            {% elif payslip.status == 'calculated' %}
+              Calculé
+            {% elif payslip.status == 'validated' %}
+              Validé
+            {% elif payslip.status == 'paid' %}
+              Payé
+            {% elif payslip.status == 'cancelled' %}
+              Annulé
+            {% else %}
+              {{ payslip.status }}
+            {% endif %}
+          </td>
+          <td class="label">Écriture comptable</td>
+          <td class="value">
+            {% if payslip.accounting_entry %}
+              {{ payslip.accounting_entry.entry_number|default:payslip.accounting_entry }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Détail des éléments de paie</div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width: 10%;">Code</th>
+            <th style="width: 34%;">Libellé</th>
+            <th style="width: 16%;">Type</th>
+            <th style="width: 14%;" class="text-right">Base</th>
+            <th style="width: 10%;" class="text-right">Taux</th>
+            <th style="width: 16%;" class="text-right">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in payslip.lines.all %}
+          <tr>
+            <td>{{ line.code|default:"—" }}</td>
+            <td>{{ line.label }}</td>
+            <td>
+              {% if line.line_type == 'earning' %}
+                <span class="type-pill">Gain</span>
+              {% elif line.line_type == 'deduction' %}
+                <span class="type-pill">Retenue salariale</span>
+              {% elif line.line_type == 'employer_charge' %}
+                <span class="type-pill">Charge patronale</span>
+              {% elif line.line_type == 'tax' %}
+                <span class="type-pill">Retenue fiscale</span>
+              {% else %}
+                <span class="type-pill">{{ line.line_type }}</span>
+              {% endif %}
+            </td>
+            <td class="text-right">{{ line.base_amount|floatformat:2 }}</td>
+            <td class="text-right">{{ line.rate|floatformat:2 }}</td>
+            <td class="text-right">{{ line.amount|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center">Aucune ligne de bulletin disponible.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <table class="summary">
+        <tr>
+          <td class="label-cell">Salaire brut</td>
+          <td class="text-right">{{ payslip.gross_salary|floatformat:2 }}</td>
+        </tr>
+        <tr>
+          <td class="label-cell">Salaire imposable</td>
+          <td class="text-right">{{ payslip.taxable_salary|floatformat:2 }}</td>
+        </tr>
+        <tr>
+          <td class="label-cell">Retenues salariales</td>
+          <td class="text-right">{{ payslip.employee_deductions|floatformat:2 }}</td>
+        </tr>
+        <tr>
+          <td class="label-cell">Retenues fiscales</td>
+          <td class="text-right">{{ payslip.tax_deductions|floatformat:2 }}</td>
+        </tr>
+        <tr>
+          <td class="label-cell">Autres retenues</td>
+          <td class="text-right">{{ payslip.other_deductions|floatformat:2 }}</td>
+        </tr>
+        <tr>
+          <td class="label-cell">Charges patronales</td>
+          <td class="text-right">{{ payslip.employer_charges|floatformat:2 }}</td>
+        </tr>
+        <tr class="final-row">
+          <td>NET À PAYER</td>
+          <td class="text-right">{{ payslip.net_salary|floatformat:2 }}</td>
+        </tr>
+      </table>
+    </div>
+
+    {% if payslip.notes %}
+    <div class="section">
+      <div class="section-title">Observations</div>
+      <div class="notes">
+        {{ payslip.notes|linebreaksbr }}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="signature-wrap">
+      <div class="signature-box">
+        <div class="signature-line">Signature de l’employé</div>
+      </div>
+      <div class="signature-box" style="text-align:right;">
+        <div style="margin-left:auto;width:80%;">
+          <div class="signature-line" style="margin-left:auto;">Signature et cachet</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      Document généré automatiquement par COMITAS
+    </div>
+
+  </div>
+</body>
+</html>

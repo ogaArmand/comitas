@@ -1,0 +1,95 @@
+{% extends 'web/base.html' %}
+{% block title %}Consultations — Comitas e-Health{% endblock %}
+{% block page_title %}Consultations{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:consultation-create' %}" class="btn btn-primary btn-sm">
+    + Nouvelle consultation
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<div class="card" style="padding:0;">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Patient</th>
+          <th>Motif</th>
+          <th>Médecin</th>
+          <th>Signes vitaux</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in consultations %}
+        <tr>
+          <td style="font-family:monospace;font-size:12px;font-weight:500;">{{ c.reference }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="avatar avatar-sm">
+                {{ c.patient.first_name|first|upper }}{{ c.patient.last_name|first|upper }}
+              </div>
+              <a href="{% url 'web:patient-detail' c.patient.pk %}"
+                 style="color:var(--blue);text-decoration:none;">
+                {{ c.patient.full_name }}
+              </a>
+            </div>
+          </td>
+          <td style="max-width:200px;">
+            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              {{ c.chief_complaint }}
+            </div>
+          </td>
+          <td>{{ c.doctor.full_name|default:"—" }}</td>
+          <td>
+            {% if c.vital_signs %}
+              <span style="font-size:12px;color:var(--text-muted);">
+                {% if c.vital_signs.blood_pressure %}{{ c.vital_signs.blood_pressure }} mmHg{% endif %}
+                {% if c.vital_signs.heart_rate %} · {{ c.vital_signs.heart_rate }} bpm{% endif %}
+              </span>
+            {% else %}
+              <span style="color:var(--text-muted);font-size:12px;">—</span>
+            {% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--text-muted);">
+            {{ c.consulted_at|date:"d/m/Y H:i" }}
+          </td>
+          <td>
+            <a href="{% url 'web:consultation-detail' c.pk %}" class="btn btn-outline btn-sm">Voir</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);">
+            Aucune consultation enregistrée
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if is_paginated %}
+<div class="pagination">
+  {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}" class="page-link">← Précédent</a>
+  {% endif %}
+  {% for num in page_obj.paginator.page_range %}
+    {% if page_obj.number == num %}
+      <span class="page-link active">{{ num }}</span>
+    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+      <a href="?page={{ num }}" class="page-link">{{ num }}</a>
+    {% endif %}
+  {% endfor %}
+  {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}" class="page-link">Suivant →</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

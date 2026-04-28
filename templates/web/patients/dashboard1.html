@@ -1,0 +1,221 @@
+{% extends 'web/base.html' %}
+{% block title %}Mon espace — Comitas e-Health{% endblock %}
+{% block page_title %}Mon espace santé{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">
+      Bonjour, {{ request.user.first_name }} 👋
+    </div>
+    <div class="page-header-sub">{{ today|date:"l d F Y" }}</div>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+{# ── Métriques ── #}
+<div class="metrics-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Prochains RDV</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <path d="M16 2v4M8 2v4M3 10h18"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ upcoming_count }}</div>
+    <div class="metric-sub up">À venir</div>
+  </div>
+
+  <div class="metric-card {% if pending_invoices_count %}red{% endif %}">
+    <div class="metric-top">
+      <span class="metric-label">Factures en attente</span>
+      <div class="metric-icon" style="background:var(--red-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ pending_invoices_count }}</div>
+    <div class="metric-sub {% if pending_invoices_count %}down{% else %}up{% endif %}">
+      {% if pending_invoices_count %}À régler{% else %}Tout est à jour{% endif %}
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Mon profil</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 20a8 8 0 0116 0"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:14px;">
+      {{ patient.reference|default:"—" }}
+    </div>
+    <div class="metric-sub">{{ patient.get_blood_type_display|default:"Groupe non renseigné" }}</div>
+  </div>
+
+</div>
+
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  {# ── Prochains RDV ── #}
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+      <span style="font-size:14px;font-weight:700;color:var(--grey-900);">
+        Prochains rendez-vous
+      </span>
+      <a href="{% url 'web:patient-self-appointments' %}"
+         class="btn btn-ghost btn-sm">Voir tout →</a>
+    </div>
+
+    {% if upcoming %}
+    <div style="padding:8px;">
+      {% for appt in upcoming %}
+      <div style="background:var(--grey-50);border:1px solid var(--grey-200);
+                  border-radius:var(--radius);padding:14px;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;
+                    margin-bottom:8px;">
+          <strong style="font-size:14px;color:var(--blue);">
+            {{ appt.scheduled_at|date:"d/m/Y à H:i" }}
+          </strong>
+          {% if appt.status == 'confirmed' %}
+            <span class="badge badge-green">Confirmé</span>
+          {% else %}
+            <span class="badge badge-amber">En attente</span>
+          {% endif %}
+        </div>
+        <div style="font-size:12px;color:var(--grey-500);">
+          {{ appt.get_appt_type_display }}
+          {% if appt.doctor %}· Dr. {{ appt.doctor.get_full_name }}{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:32px;">
+      <div class="empty-state-title">Aucun rendez-vous à venir</div>
+      <div class="empty-state-sub">Contactez-nous pour prendre rendez-vous.</div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ── Dernières consultations + factures ── #}
+  <div>
+
+    {# Factures en attente #}
+    {% if pending_invoices %}
+    <div class="card" style="margin-bottom:16px;background:var(--red-light);
+                              border-color:rgba(163,45,45,.15);">
+      <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:10px;">
+        💳 Factures à régler ({{ pending_invoices_count }})
+      </div>
+      {% for inv in pending_invoices %}
+      <div style="background:white;border-radius:8px;padding:10px 12px;
+                  display:flex;align-items:center;justify-content:space-between;
+                  margin-bottom:6px;">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--grey-900);">
+            {{ inv.reference }}
+          </div>
+          <div style="font-size:11px;color:var(--grey-400);">
+            {{ inv.created_at|date:"d/m/Y" }}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-weight:700;font-size:13px;color:var(--red);">
+            {{ inv.total|floatformat:0 }} FCFA
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+      <a href="{% url 'web:patient-self-invoices' %}"
+         class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:4px;">
+        Voir toutes mes factures →
+      </a>
+    </div>
+    {% endif %}
+
+    {# Dernières consultations #}
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  padding:14px 20px;border-bottom:1px solid var(--grey-200);">
+        <span style="font-size:13px;font-weight:700;color:var(--grey-900);">
+          Dernières consultations
+        </span>
+      </div>
+      {% if recent_consultations %}
+      <div class="table-wrap" style="border:none;border-radius:0;">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Médecin</th><th>Diagnostic</th></tr>
+          </thead>
+          <tbody>
+            {% for c in recent_consultations %}
+            <tr>
+              <td style="font-size:12px;">{{ c.consulted_at|date:"d/m/Y" }}</td>
+              <td style="font-size:12px;font-weight:600;">
+                {% if c.doctor %}Dr. {{ c.doctor.get_full_name }}{% else %}—{% endif %}
+              </td>
+              <td style="font-size:12px;color:var(--grey-500);max-width:150px;
+                         overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                {{ c.diagnosis|default:"—" }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:20px;">
+        <div class="empty-state-title">Aucune consultation</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Ordonnances récentes #}
+    {% if recent_prescriptions %}
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;color:var(--grey-900);margin-bottom:12px;">
+        Ordonnances récentes
+      </div>
+      {% for p in recent_prescriptions %}
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  padding:8px 0;border-bottom:1px solid var(--grey-100);">
+        <div>
+          <div style="font-size:12px;font-weight:600;">{{ p.reference }}</div>
+          <div style="font-size:11px;color:var(--grey-400);">
+            {{ p.created_at|date:"d/m/Y" }}
+            {% if p.doctor %}· Dr. {{ p.doctor.get_full_name }}{% endif %}
+          </div>
+        </div>
+        {% if p.valid_until %}
+        <span style="font-size:11px;color:var(--grey-400);">
+          Valide jusqu'au {{ p.valid_until|date:"d/m/Y" }}
+        </span>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <a href="{% url 'web:patient-self-prescriptions' %}"
+         class="btn btn-ghost btn-sm" style="margin-top:10px;">
+        Toutes mes ordonnances →
+      </a>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% endblock %}

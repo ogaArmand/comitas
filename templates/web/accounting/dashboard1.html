@@ -1,0 +1,376 @@
+{% extends 'web/base.html' %}
+{% block title %}Comptabilité — Comitas e-Health{% endblock %}
+{% block page_title %}Comptabilité{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:expense-create' %}" class="btn btn-outline btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Nouvelle dépense
+  </a>
+  <a href="{% url 'web:expense-list' %}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+    </svg>
+    Toutes les dépenses
+  </a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .balance-positive { color: var(--success); }
+  .balance-negative { color: var(--red); }
+  .chart-bar-wrap { display: flex; align-items: flex-end; gap: 8px; height: 120px; margin-top: 12px; }
+  .chart-group { display: flex; gap: 3px; align-items: flex-end; flex: 1; }
+  .chart-bar {
+    flex: 1; border-radius: 4px 4px 0 0; min-height: 4px;
+    transition: opacity .15s;
+    position: relative;
+  }
+  .chart-bar:hover { opacity: .8; }
+  .chart-label { font-size: 10px; color: var(--grey-400); text-align: center; margin-top: 6px; }
+  .cat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .cat-bar-wrap { flex: 1; height: 6px; background: var(--grey-100); border-radius: 3px; overflow: hidden; }
+  .cat-bar { height: 100%; border-radius: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Tableau de bord financier</div>
+    <div class="page-header-sub">Vue consolidée des revenus et dépenses · {{ today|date:"F Y" }}</div>
+  </div>
+</div>
+
+
+<div class="card" style="padding:20px;margin-bottom:20px;">
+  <div class="page-header-title" style="font-size:18px;margin-bottom:12px;">Accès rapides comptables</div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;">
+    <a href="{% url 'web:accounting-entry-list' %}" class="btn btn-outline">Voir les écritures</a>
+    <a href="{% url 'web:accounting-entry-create' %}" class="btn btn-primary">Nouvelle écriture</a>
+    <a href="{% url 'web:accounting-balance' %}" class="btn btn-outline">Balance générale</a>
+    <a href="{% url 'web:accounting-journal-list' %}" class="btn btn-outline">Journaux</a>
+    <a href="{% url 'web:accounting-account-list' %}" class="btn btn-outline">Plan comptable</a>
+    <a href="{% url 'web:accounting-third-party-list' %}" class="btn btn-outline">Tiers</a>
+  </div>
+</div>
+
+<div class="card" style="padding:20px;margin-bottom:20px;">
+  <div class="page-header-title" style="font-size:18px;margin-bottom:12px;">États comptables</div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;">
+    <a href="{% url 'web:accounting-balance' %}" class="btn btn-outline">Balance générale</a>
+    <a href="{% url 'web:accounting-general-ledger' %}" class="btn btn-outline">Grand livre</a>
+    <a href="{% url 'web:accounting-third-party-balance' %}" class="btn btn-outline">Balance tiers</a>
+    <a href="{% url 'web:accounting-third-party-ledger' %}" class="btn btn-outline">Grand livre tiers</a>
+    
+    <a href="{% url 'web:payroll-profile-list' %}"
+      class="nav-item {% if 'payroll-profile' in request.resolver_match.url_name %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="8" r="3"/>
+        <path d="M4 20a8 8 0 0116 0"/>
+      </svg>
+      Profils salariés
+    </a>
+    <a href="{% url 'web:payroll-component-list' %}"
+      class="nav-item {% if 'payroll-component' in request.resolver_match.url_name %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M6 12h12M12 6v12"/>
+      </svg>
+      Composants de paie
+    </a>
+  
+</div>
+{# ── Métriques ── #}
+<div class="metrics-grid" style="grid-template-columns:repeat(4,1fr);">
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Revenus du mois</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:22px;">{{ revenue_month|floatformat:0 }}</div>
+    <div class="metric-sub up">FCFA encaissés</div>
+  </div>
+
+  <div class="metric-card {% if expenses_month > revenue_month %}red{% endif %}">
+    <div class="metric-top">
+      <span class="metric-label">Dépenses du mois</span>
+      <div class="metric-icon" style="background:var(--red-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8">
+          <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+          <polyline points="17 18 23 18 23 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:22px;">{{ expenses_month|floatformat:0 }}</div>
+    <div class="metric-sub {% if expenses_month > revenue_month %}down{% else %}up{% endif %}">FCFA dépensés</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Solde du mois</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8">
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value {% if balance_month >= 0 %}balance-positive{% else %}balance-negative{% endif %}"
+         style="font-size:22px;">
+      {% if balance_month >= 0 %}+{% endif %}{{ balance_month|floatformat:0 }}
+    </div>
+    <div class="metric-sub {% if balance_month >= 0 %}up{% else %}down{% endif %}">
+      {% if balance_month >= 0 %}Bénéficiaire{% else %}Déficitaire{% endif %}
+    </div>
+  </div>
+
+  <div class="metric-card {% if pending_invoices_count %}red{% endif %}">
+    <div class="metric-top">
+      <span class="metric-label">Créances en attente</span>
+      <div class="metric-icon" style="background:var(--warning-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:22px;">{{ pending_amount|floatformat:0 }}</div>
+    <div class="metric-sub {% if pending_invoices_count %}down{% else %}up{% endif %}">
+      {{ pending_invoices_count }} facture{{ pending_invoices_count|pluralize }} non payée{{ pending_invoices_count|pluralize }}
+    </div>
+  </div>
+
+</div>
+
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  {# ── Graphique 6 mois ── #}
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--grey-200);">
+      <div>
+        <div style="font-size:14px;font-weight:800;color:var(--grey-900);">Revenus vs Dépenses</div>
+        <div style="font-size:12px;color:var(--grey-400);">6 derniers mois</div>
+      </div>
+      <div style="display:flex;gap:12px;font-size:11px;font-weight:600;">
+        <span style="display:flex;align-items:center;gap:5px;color:var(--success);">
+          <span style="width:10px;height:10px;border-radius:2px;background:var(--success);display:inline-block;"></span>
+          Revenus
+        </span>
+        <span style="display:flex;align-items:center;gap:5px;color:var(--red);">
+          <span style="width:10px;height:10px;border-radius:2px;background:var(--red);display:inline-block;"></span>
+          Dépenses
+        </span>
+      </div>
+    </div>
+
+    {% if monthly_data %}
+      {% with max_val=monthly_data.0.revenue %}
+      <div class="chart-bar-wrap">
+        {% for m in monthly_data %}
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+          <div class="chart-group">
+            <div class="chart-bar" style="background:var(--success);
+              height:{% widthratio m.revenue 50000 100 %}px;max-height:110px;min-height:4px;"
+              title="{{ m.revenue|floatformat:0 }} FCFA revenus">
+            </div>
+            <div class="chart-bar" style="background:var(--red);
+              height:{% widthratio m.expenses 50000 100 %}px;max-height:110px;min-height:4px;"
+              title="{{ m.expenses|floatformat:0 }} FCFA dépenses">
+            </div>
+          </div>
+          <div class="chart-label">{{ m.label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endwith %}
+    {% else %}
+      <div class="empty-state" style="padding:24px;">
+        <div class="empty-state-title">Aucune donnée</div>
+      </div>
+    {% endif %}
+
+    {# Totaux annuels #}
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;
+                margin-top:16px;padding-top:16px;border-top:1px solid var(--grey-200);">
+      <div style="text-align:center;">
+        <div style="font-size:10px;font-weight:700;color:var(--grey-400);
+                    text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">
+          Revenus {{ today.year }}
+        </div>
+        <div style="font-size:16px;font-weight:800;color:var(--success);">
+          {{ revenue_year|floatformat:0 }}
+          <span style="font-size:10px;color:var(--grey-400);">FCFA</span>
+        </div>
+      </div>
+      <div style="text-align:center;border-left:1px solid var(--grey-200);border-right:1px solid var(--grey-200);">
+        <div style="font-size:10px;font-weight:700;color:var(--grey-400);
+                    text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">
+          Dépenses {{ today.year }}
+        </div>
+        <div style="font-size:16px;font-weight:800;color:var(--red);">
+          {{ expenses_year|floatformat:0 }}
+          <span style="font-size:10px;color:var(--grey-400);">FCFA</span>
+        </div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:10px;font-weight:700;color:var(--grey-400);
+                    text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">
+          Solde {{ today.year }}
+        </div>
+        <div style="font-size:16px;font-weight:800;
+                    color:{% if balance_year >= 0 %}var(--success){% else %}var(--red){% endif %};">
+          {% if balance_year >= 0 %}+{% endif %}{{ balance_year|floatformat:0 }}
+          <span style="font-size:10px;color:var(--grey-400);">FCFA</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Dépenses par catégorie ── #}
+  <div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--grey-900);
+                margin-bottom:4px;">Dépenses par catégorie</div>
+    <div style="font-size:12px;color:var(--grey-400);margin-bottom:16px;
+                padding-bottom:14px;border-bottom:1px solid var(--grey-200);">
+      Ce mois-ci · {{ expenses_month|floatformat:0 }} FCFA total
+    </div>
+
+    {% if expenses_by_category %}
+      {% for cat in expenses_by_category %}
+      <div class="cat-row">
+        <div style="width:28px;height:28px;border-radius:8px;flex-shrink:0;
+                    background:{{ cat.category__color|default:'#185FA5' }}20;
+                    display:flex;align-items:center;justify-content:center;
+                    font-size:14px;">
+          {{ cat.category__icon|default:"💰" }}
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            <span style="font-size:12px;font-weight:600;color:var(--grey-700);">
+              {{ cat.category__name|default:"Sans catégorie" }}
+            </span>
+            <span style="font-size:12px;font-weight:700;color:var(--grey-900);">
+              {{ cat.total|floatformat:0 }} FCFA
+            </span>
+          </div>
+          <div class="cat-bar-wrap">
+            <div class="cat-bar"
+                 style="width:{% widthratio cat.total expenses_month 100 %}%;
+                         background:{{ cat.category__color|default:'#185FA5' }};">
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state" style="padding:24px;">
+        <div class="empty-state-title">Aucune dépense ce mois</div>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+
+{# ── Dernières dépenses ── #}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="display:flex;align-items:center;justify-content:space-between;
+              padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:32px;height:32px;background:var(--red-light);border-radius:8px;
+                  display:flex;align-items:center;justify-content:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="var(--red)" stroke-width="2">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+      </div>
+      <span style="font-size:14px;font-weight:700;color:var(--grey-900);">Dernières dépenses</span>
+    </div>
+    <a href="{% url 'web:expense-list' %}" class="btn btn-ghost btn-sm">Voir tout →</a>
+  </div>
+
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Libellé</th>
+          <th>Catégorie</th>
+          <th>Montant</th>
+          <th>Date</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exp in recent_expenses %}
+        <tr style="cursor:pointer;"
+            onclick="window.location='{% url 'web:expense-detail' exp.pk %}'">
+          <td>
+            <code style="font-size:11px;color:var(--red);background:var(--red-light);
+                         padding:2px 7px;border-radius:4px;font-weight:700;">
+              {{ exp.reference }}
+            </code>
+          </td>
+          <td>
+            <div style="font-weight:600;color:var(--grey-900);">{{ exp.label }}</div>
+            {% if exp.created_by %}
+              <div style="font-size:11px;color:var(--grey-400);">par {{ exp.created_by.full_name }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if exp.category %}
+              <span style="display:inline-flex;align-items:center;gap:5px;
+                           font-size:12px;color:var(--grey-600);">
+                {{ exp.category.icon|default:"💰" }} {{ exp.category.name }}
+              </span>
+            {% else %}
+              <span style="color:var(--grey-300);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <span style="font-weight:800;font-size:14px;color:var(--grey-900);">
+              {{ exp.amount|floatformat:0 }}
+            </span>
+            <span style="font-size:11px;color:var(--grey-400);"> FCFA</span>
+          </td>
+          <td style="font-size:12px;color:var(--grey-500);">{{ exp.expense_date|date:"d/m/Y" }}</td>
+          <td>
+            {% if exp.status == 'paid' %}
+              <span class="badge badge-green">Payée</span>
+            {% elif exp.status == 'validated' %}
+              <span class="badge badge-blue">Validée</span>
+            {% elif exp.status == 'draft' %}
+              <span class="badge badge-grey">Brouillon</span>
+            {% elif exp.status == 'cancelled' %}
+              <span class="badge badge-red">Annulée</span>
+            {% endif %}
+          </td>
+          <td onclick="event.stopPropagation();">
+            <a href="{% url 'web:expense-detail' exp.pk %}" class="btn btn-ghost btn-xs">→</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state" style="padding:24px;">
+              <div class="empty-state-title">Aucune dépense enregistrée</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

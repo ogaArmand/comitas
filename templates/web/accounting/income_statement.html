@@ -1,0 +1,142 @@
+{% extends 'web/base.html' %}
+{% block title %}Compte de résultat — Comitas{% endblock %}
+{% block page_title %}Compte de résultat{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'web:accounting-dashboard' %}" class="btn btn-outline btn-sm">
+  Retour comptabilité
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Compte de résultat</div>
+    <div class="page-header-sub">
+      Produits, charges et résultat net.
+    </div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px 20px;margin-bottom:20px;">
+  <form method="get" class="filter-bar" style="margin-bottom:0;display:flex;gap:10px;flex-wrap:wrap;">
+    <select name="period">
+      <option value="">Choisir une période</option>
+      {% for p in periods %}
+      <option value="{{ p.pk }}" {% if selected_period and selected_period.pk == p.pk %}selected{% endif %}>
+        {{ p.name }}
+      </option>
+      {% endfor %}
+    </select>
+
+    <select name="fiscal_year">
+      <option value="">Ou un exercice</option>
+      {% for fy in fiscal_years %}
+      <option value="{{ fy.pk }}" {% if selected_fiscal_year and selected_fiscal_year.pk == fy.pk %}selected{% endif %}>
+        {{ fy.name }}
+      </option>
+      {% endfor %}
+    </select>
+
+    <button type="submit" class="btn btn-primary btn-sm">Afficher</button>
+  </form>
+</div>
+
+<div class="grid-2">
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--grey-200);background:var(--grey-50);font-weight:800;">
+      Produits
+    </div>
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr>
+            <th>Compte</th>
+            <th>Libellé</th>
+            <th style="text-align:right;">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in statement.revenues %}
+          <tr>
+            <td><strong>{{ line.number }}</strong></td>
+            <td>{{ line.name }}</td>
+            <td style="text-align:right;">{{ line.balance|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3">
+              <div class="empty-state">
+                <div class="empty-state-title">Aucun produit</div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="2">Total produits</th>
+            <th style="text-align:right;">{{ statement.total_revenue|floatformat:2 }}</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--grey-200);background:var(--grey-50);font-weight:800;">
+      Charges
+    </div>
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr>
+            <th>Compte</th>
+            <th>Libellé</th>
+            <th style="text-align:right;">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in statement.expenses %}
+          <tr>
+            <td><strong>{{ line.number }}</strong></td>
+            <td>{{ line.name }}</td>
+            <td style="text-align:right;">{{ line.balance|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3">
+              <div class="empty-state">
+                <div class="empty-state-title">Aucune charge</div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="2">Total charges</th>
+            <th style="text-align:right;">{{ statement.total_expense|floatformat:2 }}</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <div class="page-header-title" style="font-size:18px;">Résultat net</div>
+    {% if statement.net_result >= 0 %}
+      <span class="badge badge-green">Bénéfice</span>
+    {% else %}
+      <span class="badge badge-red">Perte</span>
+    {% endif %}
+  </div>
+  <div style="margin-top:12px;font-size:28px;font-weight:800;">
+    {{ statement.net_result|floatformat:2 }}
+  </div>
+</div>
+
+{% endblock %}

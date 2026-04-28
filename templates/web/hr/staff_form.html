@@ -1,0 +1,251 @@
+{% extends 'web/base.html' %}
+{% block title %}
+  {% if is_edit %}
+    Modifier un employé — Comitas e-Health
+  {% else %}
+    Ajouter un employé — Comitas e-Health
+  {% endif %}
+{% endblock %}
+{% block page_title %}
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;">
+    <a href="{% url 'web:staff-list' %}"
+       style="color:var(--grey-400);text-decoration:none;font-weight:500;">Personnel</a>
+
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+         stroke="var(--grey-300)" stroke-width="2">
+      <path d="M9 18l6-6-6-6"/>
+    </svg>
+
+    <span style="color:var(--grey-900);font-weight:800;">
+      {% if is_edit %}
+        Modifier un employé
+      {% else %}
+        Ajouter un employé
+      {% endif %}
+    </span>
+  </div>
+{% endblock %}
+
+{% block topbar_actions %}
+  <button form="staff-form" type="submit" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+      <polyline points="17 21 17 13 7 13 7 21"/>
+    </svg>
+    Enregistrer
+  </button>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .section-head { display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--grey-200); }
+  .section-head-icon { width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+  .section-head-title { font-size:15px;font-weight:800;color:var(--grey-900); }
+  .section-head-sub   { font-size:12px;color:var(--grey-400);margin-top:1px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:860px;">
+
+  {% if error %}
+  <div class="alert alert-danger" style="margin-bottom:20px;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" style="flex-shrink:0;">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <form method="post" id="staff-form">
+    {% csrf_token %}
+
+    {# ── Compte utilisateur ── #}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--blue-light);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Compte utilisateur</div>
+          <div class="section-head-sub">Sélectionnez un utilisateur existant</div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Utilisateur *</label>
+
+        {% if is_edit %}
+          <input type="hidden" name="user" value="{{ staff.user.pk }}">
+          <div style="padding:10px 14px;border:1px solid var(--grey-200);border-radius:var(--radius-sm);background:var(--grey-50);">
+            <div style="font-weight:700;color:var(--grey-900);">
+              {{ staff.user.full_name|default:staff.user.email }}
+            </div>
+            <div style="font-size:12px;color:var(--grey-500);margin-top:4px;">
+              {{ staff.user.get_role_display }} · {{ staff.user.email }}
+            </div>
+          </div>
+        {% else %}
+          <select name="user" required>
+            <option value="">— Sélectionner un utilisateur —</option>
+            {% for u in users %}
+              <option value="{{ u.pk }}"
+                {% if data.user == u.pk|stringformat:'s' %}selected{% endif %}>
+                {{ u.full_name }} · {{ u.get_role_display }} · {{ u.email }}
+              </option>
+            {% endfor %}
+          </select>
+        {% endif %}
+      </div>
+    </div>
+
+    {# ── Poste & Contrat ── #}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--success-light);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2">
+            <rect x="2" y="7" width="20" height="14" rx="2"/>
+            <path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Poste & Contrat</div>
+          <div class="section-head-sub">Informations professionnelles</div>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>Intitulé du poste</label>
+          <input type="text" name="job_title" value="{{ data.job_title|default:'' }}"
+                 placeholder="Ex : Secrétaire médicale, Agent terrain...">
+        </div>
+        <div class="form-group">
+          <label>Département</label>
+          <input type="text" name="department" value="{{ data.department|default:'' }}"
+                 placeholder="Ex : Administration, Médical, Terrain...">
+        </div>
+        <div class="form-group">
+          <label>Type de contrat</label>
+          <select name="contract_type">
+            <option value="cdi"      {% if data.contract_type == 'cdi'      %}selected{% endif %}>CDI</option>
+            <option value="cdd"      {% if data.contract_type == 'cdd'      %}selected{% endif %}>CDD</option>
+            <option value="freelance"{% if data.contract_type == 'freelance'%}selected{% endif %}>Freelance / Honoraires</option>
+            <option value="intern"   {% if data.contract_type == 'intern'   %}selected{% endif %}>Stagiaire</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Salaire de base (FCFA)</label>
+          <input type="number" name="base_salary" value="{{ data.base_salary|default:'' }}"
+                 placeholder="0" min="0" step="1000">
+        </div>
+        <div class="form-group">
+          <label>Date d'embauche</label>
+          <input type="date" name="hire_date" value="{{ data.hire_date|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label>Date de fin <span style="font-weight:400;color:var(--grey-400);font-size:11px;">CDD uniquement</span></label>
+          <input type="date" name="end_date" value="{{ data.end_date|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label>Téléphone professionnel</label>
+          <input type="text" name="phone_pro" value="{{ data.phone_pro|default:'' }}"
+                 placeholder="+225 XX XX XX XX XX">
+        </div>
+      </div>
+    </div>
+
+    {# ── Identité & CNPS ── #}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--grey-100);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--grey-500)" stroke-width="2">
+            <rect x="2" y="5" width="20" height="14" rx="2"/>
+            <line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Identité & Protection sociale</div>
+          <div class="section-head-sub">CNI, CNPS et informations d'urgence</div>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>N° CNI / Passeport</label>
+          <input type="text" name="national_id" value="{{ data.national_id|default:'' }}"
+                 placeholder="CI-XXXXXXXXX">
+        </div>
+        <div class="form-group">
+          <label>N° CNPS</label>
+          <input type="text" name="cnps_number" value="{{ data.cnps_number|default:'' }}"
+                 placeholder="Numéro CNPS">
+        </div>
+        <div class="form-group">
+          <label>Contact d'urgence — Nom</label>
+          <input type="text" name="emergency_contact_name"
+                 value="{{ data.emergency_contact_name|default:'' }}"
+                 placeholder="Nom complet">
+        </div>
+        <div class="form-group">
+          <label>Contact d'urgence — Téléphone</label>
+          <input type="text" name="emergency_contact_phone"
+                 value="{{ data.emergency_contact_phone|default:'' }}"
+                 placeholder="+225 XX XX XX XX XX">
+        </div>
+      </div>
+    </div>
+
+    {# ── Infos bancaires ── #}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--blue-light);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2">
+            <rect x="1" y="4" width="22" height="16" rx="2"/>
+            <line x1="1" y1="10" x2="23" y2="10"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Informations bancaires</div>
+          <div class="section-head-sub">Pour le virement des salaires</div>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>Banque</label>
+          <input type="text" name="bank_name" value="{{ data.bank_name|default:'' }}"
+                 placeholder="Ex : SGBCI, Ecobank, BNI...">
+        </div>
+        <div class="form-group">
+          <label>RIB / IBAN</label>
+          <input type="text" name="bank_account" value="{{ data.bank_account|default:'' }}"
+                 placeholder="Numéro de compte">
+        </div>
+      </div>
+    </div>
+
+    {# ── Notes ── #}
+    <div class="card" style="margin-bottom:28px;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Notes internes</label>
+        <textarea name="notes" rows="2"
+                  placeholder="Informations complémentaires sur cet employé...">{{ data.notes|default:'' }}</textarea>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <a href="{% url 'web:staff-list' %}" class="btn btn-outline">Annuler</a>
+      <button type="submit" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+          <polyline points="17 21 17 13 7 13 7 21"/>
+        </svg>
+        {% if is_edit %}Enregistrer les modifications{% else %}Créer le profil employé{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

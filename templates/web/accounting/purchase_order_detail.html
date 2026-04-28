@@ -1,0 +1,443 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ po.reference }} — Bon de commande{% endblock %}
+{% block page_title %}
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;">
+    <a href="{% url 'web:purchase-order-list' %}"
+       style="color:var(--grey-400);text-decoration:none;font-weight:500;">Bons de commande</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+         stroke="var(--grey-300)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    <span style="color:var(--grey-900);font-weight:800;">{{ po.reference }}</span>
+  </div>
+{% endblock %}
+
+{% block topbar_actions %}
+  <button onclick="window.print()" class="btn btn-outline btn-sm">Imprimer</button>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .step-bar { display:flex;align-items:center;gap:0;margin-bottom:28px;overflow-x:auto; }
+  .step {
+    display:flex;align-items:center;gap:8px;padding:10px 18px;
+    font-size:12px;font-weight:600;white-space:nowrap;
+    border-top:3px solid var(--grey-200);
+    color:var(--grey-400);flex:1;
+  }
+  .step.done  { border-color:var(--success);color:var(--success); }
+  .step.current { border-color:var(--blue);color:var(--blue); }
+  .step-dot {
+    width:8px;height:8px;border-radius:50%;
+    background:var(--grey-200);flex-shrink:0;
+  }
+  .step.done .step-dot    { background:var(--success); }
+  .step.current .step-dot { background:var(--blue); animation:dot-pulse 1.5s infinite; }
+  @keyframes dot-pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+
+  .info-row {
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 0;border-bottom:1px solid var(--grey-100);font-size:13px;
+  }
+  .info-row:last-child { border-bottom:none; }
+  .info-label { color:var(--grey-400);font-size:12px;font-weight:600; }
+
+  .total-row { display:flex;justify-content:space-between;padding:6px 0;font-size:13px;color:var(--grey-600); }
+  .total-row.grand { font-size:18px;font-weight:800;color:var(--grey-900);
+                     padding-top:12px;border-top:2px solid var(--grey-200);margin-top:8px; }
+  .total-row.grand span:last-child { color:var(--blue); }
+
+  @media print {
+    .sidebar,.topbar,.topbar-actions,button,.no-print { display:none !important; }
+    .main { margin-left:0 !important; }
+    .page-content { padding:0 !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Barre de progression ── #}
+{% with steps=po.STATUS_CHOICES %}
+<div class="step-bar">
+  {% for val, label in steps %}
+    {% if val != 'cancelled' %}
+    <div class="step
+      {% if po.status == val %}current
+      {% elif po.status == 'paid' %}done
+      {% elif po.status == 'invoiced' and val in 'draft,approved,ordered,received' %}done
+      {% elif po.status == 'received' and val in 'draft,approved,ordered' %}done
+      {% elif po.status == 'ordered' and val in 'draft,approved' %}done
+      {% elif po.status == 'approved' and val == 'draft' %}done
+      {% endif %}">
+      <span class="step-dot"></span>
+      {{ label }}
+    </div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endwith %}
+
+{# ── Hero ── #}
+<div style="background:linear-gradient(135deg,var(--blue) 0%,var(--blue-dark) 100%);
+            border-radius:var(--radius-xl);padding:24px 28px;margin-bottom:24px;
+            box-shadow:var(--shadow-blue);">
+  <div style="display:flex;justify-content:space-between;align-items:center;
+              flex-wrap:wrap;gap:16px;">
+    <div>
+      <div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:700;
+                  text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px;">
+        Bon de commande
+      </div>
+      <div style="font-size:24px;font-weight:800;color:white;">{{ po.reference }}</div>
+      <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:6px;">
+        {{ po.supplier.name }}
+        {% if po.object_description %}· {{ po.object_description }}{% endif %}
+      </div>
+      <div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:4px;">
+        Créé le {{ po.created_at|date:"d/m/Y" }}
+        {% if po.order_date %}· Commandé le {{ po.order_date|date:"d/m/Y" }}{% endif %}
+        {% if po.expected_date %}· Livraison prévue {{ po.expected_date|date:"d/m/Y" }}{% endif %}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:34px;font-weight:800;color:white;">
+        {{ po.total|floatformat:0 }}
+        <span style="font-size:14px;color:rgba(255,255,255,.4);">FCFA TTC</span>
+      </div>
+      <div style="margin-top:10px;">
+        <span style="padding:7px 16px;border-radius:20px;font-size:13px;font-weight:700;
+                     background:rgba(255,255,255,.15);color:white;">
+          {{ po.status_icon }} {{ po.get_status_display }}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+
+  {# ── Colonne gauche : articles + totaux ── #}
+  <div>
+
+    {# Articles #}
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+      <div style="padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+        <div style="font-size:14px;font-weight:700;color:var(--grey-900);">Articles commandés</div>
+      </div>
+      <div class="table-wrap" style="border:none;border-radius:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Désignation</th>
+              <th style="text-align:center;">Qté</th>
+              <th style="text-align:center;">Unité</th>
+              <th style="text-align:right;">P.U. HT</th>
+              <th style="text-align:right;">Total HT</th>
+              <th>Compte</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in po.lines.all %}
+            <tr>
+              <td style="color:var(--grey-400);font-size:12px;">{{ forloop.counter }}</td>
+              <td>
+                <div style="font-weight:600;color:var(--grey-900);">{{ line.description }}</div>
+                {% if line.reference %}
+                  <div style="font-size:11px;color:var(--grey-400);">Réf : {{ line.reference }}</div>
+                {% endif %}
+              </td>
+              <td style="text-align:center;font-weight:600;">{{ line.quantity|floatformat:2 }}</td>
+              <td style="text-align:center;color:var(--grey-500);">{{ line.unit }}</td>
+              <td style="text-align:right;">{{ line.unit_price|floatformat:0 }} FCFA</td>
+              <td style="text-align:right;font-weight:700;color:var(--grey-900);">
+                {{ line.total|floatformat:0 }} FCFA
+              </td>
+              <td>
+                {% if line.account %}
+                  <code style="font-size:11px;color:var(--blue);background:var(--blue-light);
+                               padding:2px 6px;border-radius:4px;">
+                    {{ line.account.number }}
+                  </code>
+                {% else %}
+                  <span style="color:var(--grey-300);">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {# Totaux #}
+      <div style="padding:16px 22px;border-top:1px solid var(--grey-200);
+                  background:var(--grey-50);">
+        <div style="display:flex;justify-content:flex-end;">
+          <div style="min-width:260px;">
+            <div class="total-row">
+              <span>Sous-total HT</span>
+              <span>{{ po.subtotal|floatformat:0 }} FCFA</span>
+            </div>
+            <div class="total-row">
+              <span>TVA ({{ po.tax_rate }}%)</span>
+              <span>{{ po.tax_amount|floatformat:0 }} FCFA</span>
+            </div>
+            {% if po.discount > 0 %}
+            <div class="total-row" style="color:var(--success);">
+              <span>Remise</span>
+              <span>- {{ po.discount|floatformat:0 }} FCFA</span>
+            </div>
+            {% endif %}
+            <div class="total-row grand">
+              <span>Total TTC</span>
+              <span>{{ po.total|floatformat:0 }} FCFA</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Infos fournisseur #}
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;color:var(--grey-900);margin-bottom:14px;">
+        Fournisseur
+      </div>
+      <div class="info-row">
+        <span class="info-label">Code</span>
+        <code style="color:var(--blue);">{{ po.supplier.code }}</code>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Nom</span>
+        <strong>{{ po.supplier.name }}</strong>
+      </div>
+      {% if po.supplier.phone %}
+      <div class="info-row">
+        <span class="info-label">Téléphone</span>
+        <span>{{ po.supplier.phone }}</span>
+      </div>
+      {% endif %}
+      {% if po.supplier.email %}
+      <div class="info-row">
+        <span class="info-label">Email</span>
+        <span>{{ po.supplier.email }}</span>
+      </div>
+      {% endif %}
+      {% if po.payment_terms %}
+      <div class="info-row">
+        <span class="info-label">Conditions paiement</span>
+        <span>{{ po.payment_terms }}</span>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  {# ── Colonne droite : actions + comptabilité ── #}
+  <div>
+
+    {# ── Actions workflow ── #}
+    {% if po.status != 'cancelled' and po.status != 'paid' %}
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-size:14px;font-weight:700;color:var(--grey-900);margin-bottom:14px;">
+        Actions
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+
+        {% if po.status == 'draft' %}
+          <form method="post">{% csrf_token %}
+            <button type="submit" name="action" value="approve"
+                    class="btn btn-primary" style="width:100%;justify-content:center;">
+              ✓ Approuver le bon de commande
+            </button>
+          </form>
+
+        {% elif po.status == 'approved' %}
+          <form method="post">{% csrf_token %}
+            <button type="submit" name="action" value="order"
+                    class="btn btn-primary" style="width:100%;justify-content:center;">
+              📦 Marquer comme commandé
+            </button>
+          </form>
+
+        {% elif po.status == 'ordered' %}
+          <form method="post">{% csrf_token %}
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>Date de livraison réelle</label>
+              <input type="date" name="delivery_date">
+            </div>
+            <button type="submit" name="action" value="receive"
+                    class="btn btn-primary" style="width:100%;justify-content:center;">
+              ✅ Réceptionner + Comptabiliser (401/6xx)
+            </button>
+          </form>
+
+        {% elif po.status == 'received' or po.status == 'invoiced' %}
+          {% if po.status == 'received' %}
+          <form method="post">{% csrf_token %}
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>Référence facture fournisseur</label>
+              <input type="text" name="supplier_invoice_ref"
+                     placeholder="Ex: FACT-2026-0123">
+            </div>
+            <button type="submit" name="action" value="invoice"
+                    class="btn btn-outline" style="width:100%;justify-content:center;">
+              🧾 Marquer comme facturé
+            </button>
+          </form>
+          {% endif %}
+          <form method="post">{% csrf_token %}
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>Mode de paiement</label>
+              <select name="payment_method">
+                <option value="bank_transfer">🏦 Virement bancaire</option>
+                <option value="cash">💵 Espèces</option>
+                <option value="mobile_money">📱 Mobile Money</option>
+                <option value="wave">🌊 Wave</option>
+              </select>
+            </div>
+            <button type="submit" name="action" value="pay"
+                    class="btn btn-primary" style="width:100%;justify-content:center;">
+              💳 Payer + Comptabiliser (401/512)
+            </button>
+          </form>
+        {% endif %}
+
+        <form method="post">{% csrf_token %}
+          <button type="submit" name="action" value="cancel"
+                  class="btn btn-outline" style="width:100%;justify-content:center;color:var(--red);"
+                  onclick="return confirm('Annuler ce bon de commande ?')">
+            Annuler
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {# ── Statut comptable ── #}
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-size:14px;font-weight:700;color:var(--grey-900);margin-bottom:14px;">
+        Écritures comptables
+      </div>
+
+      {# Écriture réception #}
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                    text-transform:uppercase;margin-bottom:8px;letter-spacing:.05em;">
+          1. Réception (6xx → 401)
+        </div>
+        {% if po.accounting_entry_reception %}
+          <div style="background:var(--success-light);border-radius:8px;padding:10px 14px;">
+            <div style="font-size:12px;font-weight:700;color:var(--success);">
+              ✓ {{ po.accounting_entry_reception.entry_number }}
+            </div>
+            <div style="font-size:11px;color:var(--success);margin-top:2px;">
+              {{ po.accounting_entry_reception.entry_date|date:"d/m/Y" }} ·
+              {{ po.accounting_entry_reception.journal.code }}
+            </div>
+          </div>
+        {% elif po.status in 'draft,approved,ordered' %}
+          <div style="background:var(--grey-50);border-radius:8px;padding:10px 14px;
+                      font-size:12px;color:var(--grey-400);">
+            Générée automatiquement à la réception
+          </div>
+        {% else %}
+          <div style="background:var(--red-light);border-radius:8px;padding:10px 14px;">
+            <div style="font-size:12px;color:var(--red);font-weight:600;margin-bottom:8px;">
+              ⚠ Non comptabilisée
+            </div>
+            <form method="post">{% csrf_token %}
+              <button type="submit" name="action" value="post_reception"
+                      class="btn btn-danger btn-sm" style="width:100%;justify-content:center;">
+                Comptabiliser maintenant
+              </button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+
+      {# Écriture paiement #}
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                    text-transform:uppercase;margin-bottom:8px;letter-spacing:.05em;">
+          2. Paiement (401 → 512/571)
+        </div>
+        {% if po.accounting_entry_payment %}
+          <div style="background:var(--success-light);border-radius:8px;padding:10px 14px;">
+            <div style="font-size:12px;font-weight:700;color:var(--success);">
+              ✓ {{ po.accounting_entry_payment.entry_number }}
+            </div>
+            <div style="font-size:11px;color:var(--success);margin-top:2px;">
+              {{ po.accounting_entry_payment.entry_date|date:"d/m/Y" }} ·
+              {{ po.accounting_entry_payment.journal.code }} ·
+              {{ po.get_payment_method_display }}
+            </div>
+          </div>
+        {% elif po.status == 'paid' %}
+          <div style="background:var(--red-light);border-radius:8px;padding:10px 14px;">
+            <div style="font-size:12px;color:var(--red);font-weight:600;margin-bottom:8px;">
+              ⚠ Non comptabilisée
+            </div>
+            <form method="post">{% csrf_token %}
+              <button type="submit" name="action" value="post_payment"
+                      class="btn btn-danger btn-sm" style="width:100%;justify-content:center;">
+                Comptabiliser maintenant
+              </button>
+            </form>
+          </div>
+        {% else %}
+          <div style="background:var(--grey-50);border-radius:8px;padding:10px 14px;
+                      font-size:12px;color:var(--grey-400);">
+            Générée automatiquement au paiement
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Traçabilité #}
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;color:var(--grey-900);margin-bottom:14px;">
+        Traçabilité
+      </div>
+      {% if po.created_by %}
+      <div class="info-row">
+        <span class="info-label">Créé par</span>
+        <span>{{ po.created_by.full_name }}</span>
+      </div>
+      {% endif %}
+      {% if po.approved_by %}
+      <div class="info-row">
+        <span class="info-label">Approuvé par</span>
+        <span>{{ po.approved_by.full_name }}
+          <span style="color:var(--grey-300);font-size:11px;">
+            · {{ po.approved_at|date:"d/m/Y" }}
+          </span>
+        </span>
+      </div>
+      {% endif %}
+      {% if po.received_by %}
+      <div class="info-row">
+        <span class="info-label">Réceptionné par</span>
+        <span>{{ po.received_by.full_name }}
+          <span style="color:var(--grey-300);font-size:11px;">
+            · {{ po.received_at|date:"d/m/Y" }}
+          </span>
+        </span>
+      </div>
+      {% endif %}
+      {% if po.paid_at %}
+      <div class="info-row">
+        <span class="info-label">Payé le</span>
+        <span>{{ po.paid_at|date:"d/m/Y à H:i" }}</span>
+      </div>
+      {% endif %}
+      {% if po.notes %}
+      <div style="margin-top:12px;padding:10px 14px;background:var(--grey-50);
+                  border-radius:8px;font-size:12px;color:var(--grey-500);">
+        {{ po.notes }}
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

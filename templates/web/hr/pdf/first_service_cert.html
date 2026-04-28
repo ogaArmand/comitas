@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Certificat de première prise de service — {{ doc.reference }}</title>
+  {% include 'web/hr/pdf/_base_style.html' %}
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <div class="company-name">{{ company.name }}</div>
+      <div class="company-sub">{{ company.address }}</div>
+      {% if company.phone %}<div class="company-sub">Tél : {{ company.phone }}</div>{% endif %}
+      {% if company.rccm %}<div class="company-sub">RCCM : {{ company.rccm }}</div>{% endif %}
+      {% if company.tax_id %}<div class="company-sub">NIF : {{ company.tax_id }}</div>{% endif %}
+    </div>
+    <div class="doc-ref">
+      <strong>{{ doc.reference }}</strong><br>
+      Abidjan, le {{ today|date:"d F Y" }}<br><br>
+      <span style="font-size:8pt;">Générée le {{ doc.generated_at|date:"d/m/Y à H:i" }}</span>
+    </div>
+  </div>
+
+  <div class="doc-title">
+    <h1>Certificat de première prise de service</h1>
+    <div class="underline"></div>
+  </div>
+
+  <p class="body-text">
+    Je soussigné(e), la Direction Générale de <span class="highlight">{{ company.name }}</span>,
+    certifie par la présente que :
+  </p>
+
+  <div class="info-box">
+    <div class="info-row">
+      <span class="info-label">Nom et prénoms</span>
+      <span class="info-value">{{ doc.employee.full_name|upper }}</span>
+    </div>
+    {% if staff %}
+    <div class="info-row">
+      <span class="info-label">Matricule</span>
+      <span class="info-value">{{ staff.employee_id }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Poste</span>
+      <span class="info-value">{{ staff.job_title|default:"—" }}</span>
+    </div>
+    {% if staff.department %}
+    <div class="info-row">
+      <span class="info-label">Département</span>
+      <span class="info-value">{{ staff.department }}</span>
+    </div>
+    {% endif %}
+    <div class="info-row">
+      <span class="info-label">Type de contrat</span>
+      <span class="info-value">{{ staff.get_contract_type_display }}</span>
+    </div>
+    {% endif %}
+    {% if staff and staff.hire_date %}
+    <div class="info-row">
+      <span class="info-label">Date de prise de service</span>
+      <span class="info-value" style="color:#185FA5;font-weight:700;">
+        {{ staff.hire_date|date:"d F Y" }}
+      </span>
+    </div>
+    {% endif %}
+  </div>
+
+  <p class="body-text">
+    a effectivement pris son service au sein de <span class="highlight">{{ company.name }}</span>
+    {% if staff and staff.hire_date %}
+      le <span class="highlight">{{ staff.hire_date|date:"d F Y" }}</span>
+    {% endif %}
+    en qualité de <span class="highlight">{{ staff.job_title|default:"employé(e)" }}</span>,
+    conformément aux dispositions de son contrat de travail.
+  </p>
+
+  <p class="body-text">
+    Ce certificat est établi à la demande de l'intéressé(e) et lui est délivré
+    pour servir et valoir ce que de droit.
+  </p>
+
+  <hr class="divider">
+
+  <div class="footer">
+    <div>
+      <div class="date-location">Fait à Abidjan, le {{ today|date:"d F Y" }}</div>
+    </div>
+    <div class="stamp-area">Cachet &<br>Signature</div>
+    <div class="signature-block">
+      <div class="signature-line"></div>
+      <div class="signature-label">La Direction Générale</div>
+      <div class="signature-name">{{ company.name }}</div>
+    </div>
+  </div>
+
+  <p class="page-number">
+    Document généré électroniquement — {{ doc.reference }} — {{ company.name }}
+  </p>
+
+</body>
+</html>

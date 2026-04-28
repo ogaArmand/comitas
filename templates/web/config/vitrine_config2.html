@@ -1,0 +1,395 @@
+{% extends 'web/base.html' %}
+{% block title %}Configuration vitrine — Comitas{% endblock %}
+{% block page_title %}Configuration de la page vitrine{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:vitrine' %}" class="btn btn-outline btn-sm" target="_blank">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         style="width:14px;height:14px;">
+      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+      <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+    </svg>
+    Voir la vitrine
+  </a>
+  <button form="vitrine-form" type="submit" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         style="width:14px;height:14px;">
+      <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+      <polyline points="17 21 17 13 7 13 7 21"/>
+      <polyline points="7 3 7 8 15 8"/>
+    </svg>
+    Enregistrer
+  </button>
+{% endblock %}
+
+{% block content %}
+
+{# ── Hero éditeur ── #}
+<div style="background:linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, #1E318A 100%);
+            border-radius:var(--radius-xl);padding:24px 32px;margin-bottom:28px;
+            position:relative;overflow:hidden;">
+  <div style="position:absolute;inset:0;background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:48px 48px;pointer-events:none;"></div>
+  <div style="position:relative;z-index:1;">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+                color:rgba(255,255,255,.4);margin-bottom:6px;">Administration</div>
+    <div style="font-family:var(--serif);font-size:22px;font-weight:700;color:white;
+                letter-spacing:-.02em;margin-bottom:4px;">
+      Éditeur de la page vitrine
+    </div>
+    <div style="font-size:13px;color:rgba(255,255,255,.55);">
+      Modifiez les textes et informations affichés sur la page publique.
+      {% if config.updated_at %}
+        Dernière mise à jour : {{ config.updated_at|date:"d/m/Y à H:i" }}
+        {% if config.updated_by %}par {{ config.updated_by.full_name }}{% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<form method="post" id="vitrine-form">
+  {% csrf_token %}
+
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    {# ══ Section Hero ══ #}
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;
+                  padding-bottom:16px;border-bottom:1px solid var(--grey-200);">
+        <div style="width:36px;height:36px;background:var(--navy-pale);border-radius:10px;
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--navy)" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 9h18M9 21V9"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-family:var(--serif);font-size:15px;font-weight:700;color:var(--navy);">
+            Section Hero
+          </div>
+          <div style="font-size:12px;color:var(--grey-400);">
+            Première section visible — accroche principale
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Badge (eyebrow)</label>
+        <input type="text" name="hero_eyebrow" value="{{ config.hero_eyebrow }}"
+               placeholder="Télémédecine Premium — Côte d'Ivoire">
+      </div>
+
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label>Titre — ligne 1</label>
+          <input type="text" name="hero_title_1" value="{{ config.hero_title_1 }}"
+                 placeholder="La santé,">
+        </div>
+        <div class="form-group">
+          <label>Titre — ligne 2 <span style="color:var(--grey-400);font-weight:400;">(italique)</span></label>
+          <input type="text" name="hero_title_2" value="{{ config.hero_title_2 }}"
+                 placeholder="plus noble">
+        </div>
+        <div class="form-group">
+          <label>Titre — ligne 3 <span style="color:var(--grey-400);font-weight:400;">(souligné)</span></label>
+          <input type="text" name="hero_title_3" value="{{ config.hero_title_3 }}"
+                 placeholder="plus connectée.">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Description</label>
+        <textarea name="hero_description" rows="3">{{ config.hero_description }}</textarea>
+      </div>
+    </div>
+
+    {# ══ Stats Hero ══ #}
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;
+                  padding-bottom:16px;border-bottom:1px solid var(--grey-200);">
+        <div style="width:36px;height:36px;background:var(--navy-pale);border-radius:10px;
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--navy)" stroke-width="2">
+            <path d="M4 19h16M7 15V9M12 15V5M17 15v-3"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-family:var(--serif);font-size:15px;font-weight:700;color:var(--navy);">
+            Statistiques hero
+          </div>
+          <div style="font-size:12px;color:var(--grey-400);">3 chiffres clés affichés sous la description</div>
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+
+        <div style="background:var(--grey-50);border-radius:var(--radius);padding:16px;">
+          <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                      text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Stat 1</div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Valeur</label>
+            <input type="text" name="stat1_value" value="{{ config.stat1_value }}" placeholder="360°">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Libellé</label>
+            <input type="text" name="stat1_label" value="{{ config.stat1_label }}" placeholder="Écosystème intégré">
+          </div>
+        </div>
+
+        <div style="background:var(--grey-50);border-radius:var(--radius);padding:16px;">
+          <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                      text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Stat 2</div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Valeur</label>
+            <input type="text" name="stat2_value" value="{{ config.stat2_value }}" placeholder="24/7">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Libellé</label>
+            <input type="text" name="stat2_label" value="{{ config.stat2_label }}" placeholder="Disponibilité">
+          </div>
+        </div>
+
+        <div style="background:var(--grey-50);border-radius:var(--radius);padding:16px;">
+          <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                      text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Stat 3</div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Valeur</label>
+            <input type="text" name="stat3_value" value="{{ config.stat3_value }}" placeholder="98%">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Libellé</label>
+            <input type="text" name="stat3_label" value="{{ config.stat3_label }}" placeholder="Satisfaction">
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    {# ══ Services ══ #}
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;
+                  padding-bottom:16px;border-bottom:1px solid var(--grey-200);">
+        <div style="width:36px;height:36px;background:var(--navy-pale);border-radius:10px;
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--navy)" stroke-width="2">
+            <path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/>
+            <path d="M12 8v4l3 3"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-family:var(--serif);font-size:15px;font-weight:700;color:var(--navy);">
+            Services
+          </div>
+          <div style="font-size:12px;color:var(--grey-400);">4 cartes de services affichées sur la vitrine</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        {% for n in "1234" %}
+        <div style="background:var(--grey-50);border-radius:var(--radius);padding:16px;">
+          <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                      text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">
+            Service {{ n }}
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Titre</label>
+            <input type="text" name="service{{ n }}_title"
+                   value="{% if n == '1' %}{{ config.service1_title }}{% elif n == '2' %}{{ config.service2_title }}{% elif n == '3' %}{{ config.service3_title }}{% else %}{{ config.service4_title }}{% endif %}"
+                   placeholder="Nom du service">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Description</label>
+            <textarea name="service{{ n }}_desc" rows="3"
+                      placeholder="Description du service...">{% if n == '1' %}{{ config.service1_desc }}{% elif n == '2' %}{{ config.service2_desc }}{% elif n == '3' %}{{ config.service3_desc }}{% else %}{{ config.service4_desc }}{% endif %}</textarea>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {# ══ Chiffres clés ══ #}
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;
+                  padding-bottom:16px;border-bottom:1px solid var(--grey-200);">
+        <div style="width:36px;height:36px;background:var(--navy-pale);border-radius:10px;
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--navy)" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-family:var(--serif);font-size:15px;font-weight:700;color:var(--navy);">
+            Chiffres clés
+          </div>
+          <div style="font-size:12px;color:var(--grey-400);">4 indicateurs affichés dans la section impact</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+        {% for n in "1234" %}
+        <div style="background:var(--grey-50);border-radius:var(--radius);padding:16px;">
+          <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                      text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">
+            KPI {{ n }}
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Valeur</label>
+            <input type="text" name="kpi{{ n }}_value"
+                   value="{% if n == '1' %}{{ config.kpi1_value }}{% elif n == '2' %}{{ config.kpi2_value }}{% elif n == '3' %}{{ config.kpi3_value }}{% else %}{{ config.kpi4_value }}{% endif %}"
+                   placeholder="1 200+">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Libellé</label>
+            <input type="text" name="kpi{{ n }}_label"
+                   value="{% if n == '1' %}{{ config.kpi1_label }}{% elif n == '2' %}{{ config.kpi2_label }}{% elif n == '3' %}{{ config.kpi3_label }}{% else %}{{ config.kpi4_label }}{% endif %}"
+                   placeholder="Patients suivis">
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {# ══ Actualités ══ #}
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;
+                  padding-bottom:16px;border-bottom:1px solid var(--grey-200);">
+        <div style="width:36px;height:36px;background:var(--navy-pale);border-radius:10px;
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--navy)" stroke-width="2">
+            <path d="M4 22h16a2 2 0 002-2V4a2 2 0 00-2-2H8a2 2 0 00-2 2v16a2 2 0 01-2 2zm0 0a2 2 0 01-2-2V9"/>
+            <path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-family:var(--serif);font-size:15px;font-weight:700;color:var(--navy);">
+            Actualités
+          </div>
+          <div style="font-size:12px;color:var(--grey-400);">
+            1 article principal + 2 articles secondaires
+          </div>
+        </div>
+      </div>
+
+      {# Article principal #}
+      <div style="background:var(--navy-pale);border-radius:var(--radius);
+                  padding:16px;margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:700;color:var(--navy);
+                    text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">
+          Article à la une
+        </div>
+        <div class="form-grid-2" style="margin-bottom:10px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Date</label>
+            <input type="text" name="news1_date" value="{{ config.news1_date }}"
+                   placeholder="15 Avril 2026">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Titre</label>
+            <input type="text" name="news1_title" value="{{ config.news1_title }}"
+                   placeholder="Titre de l'article">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Texte</label>
+          <textarea name="news1_text" rows="2">{{ config.news1_text }}</textarea>
+        </div>
+      </div>
+
+      {# Articles secondaires #}
+      <div class="grid-2">
+        {% for n in "23" %}
+        <div style="background:var(--grey-50);border-radius:var(--radius);padding:16px;">
+          <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                      text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">
+            Article secondaire {{ forloop.counter }}
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Date</label>
+            <input type="text" name="news{{ n }}_date"
+                   value="{% if n == '2' %}{{ config.news2_date }}{% else %}{{ config.news3_date }}{% endif %}"
+                   placeholder="03 Avril 2026">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Titre</label>
+            <input type="text" name="news{{ n }}_title"
+                   value="{% if n == '2' %}{{ config.news2_title }}{% else %}{{ config.news3_title }}{% endif %}"
+                   placeholder="Titre de l'article">
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {# ══ Contact & Footer ══ #}
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;
+                  padding-bottom:16px;border-bottom:1px solid var(--grey-200);">
+        <div style="width:36px;height:36px;background:var(--navy-pale);border-radius:10px;
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--navy)" stroke-width="2">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-family:var(--serif);font-size:15px;font-weight:700;color:var(--navy);">
+            Contact &amp; Footer
+          </div>
+          <div style="font-size:12px;color:var(--grey-400);">Coordonnées et texte du pied de page</div>
+        </div>
+      </div>
+
+      <div class="form-grid-3" style="margin-bottom:16px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Email de contact</label>
+          <input type="email" name="contact_email" value="{{ config.contact_email }}"
+                 placeholder="contact@comitas.ci">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Téléphone</label>
+          <input type="text" name="contact_phone" value="{{ config.contact_phone }}"
+                 placeholder="+225 00 00 00 00 00">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Adresse</label>
+          <input type="text" name="contact_address" value="{{ config.contact_address }}"
+                 placeholder="Abidjan, Côte d'Ivoire">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Texte footer</label>
+        <textarea name="footer_text" rows="3">{{ config.footer_text }}</textarea>
+      </div>
+    </div>
+
+    {# ══ Bouton bas de page ══ #}
+    <div style="display:flex;justify-content:flex-end;gap:12px;
+                padding:20px;background:var(--white);border-radius:var(--radius-lg);
+                border:1px solid var(--grey-200);box-shadow:var(--shadow-sm);">
+      <a href="{% url 'web:vitrine' %}" class="btn btn-outline" target="_blank">
+        Aperçu de la vitrine →
+      </a>
+      <button type="submit" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             style="width:15px;height:15px;">
+          <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+          <polyline points="17 21 17 13 7 13 7 21"/>
+          <polyline points="7 3 7 8 15 8"/>
+        </svg>
+        Enregistrer les modifications
+      </button>
+    </div>
+
+  </div>
+</form>
+
+{% endblock %}

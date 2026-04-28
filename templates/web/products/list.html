@@ -1,0 +1,121 @@
+{% extends 'web/base.html' %}
+{% block title %}Produits — Comitas e-Health{% endblock %}
+{% block page_title %}Catalogue produits{% endblock %}
+
+{% block content %}
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;">
+
+  <!-- Mallette télémédecine -->
+  <div class="card" style="display:flex;flex-direction:column;">
+    <div style="height:120px;background:var(--blue-light);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+    </div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Mallette télémédecine</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;flex:1;">
+      Solution portable complète pour la télémédecine diagnostique. Signes vitaux, ECG, imagerie.
+    </div>
+    <span class="badge badge-blue" style="width:fit-content;">Diagnostic avancé</span>
+    <div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--border);font-size:13px;color:var(--blue);font-weight:500;">
+      Sur devis
+    </div>
+  </div>
+
+  <!-- Unité mobile radiologie -->
+  <div class="card" style="display:flex;flex-direction:column;">
+    <div style="height:120px;background:var(--teal-light);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.5">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+      </svg>
+    </div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Unité mobile de radiologie</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;flex:1;">
+      Radiographie et échographie à domicile. Unité médicalisée agréée CSN.
+    </div>
+    <span class="badge badge-green" style="width:fit-content;">Imagerie à domicile</span>
+    <div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--border);font-size:13px;color:var(--blue);font-weight:500;">
+      Sur devis
+    </div>
+  </div>
+
+  <!-- Moniteur signes vitaux -->
+  <div class="card" style="display:flex;flex-direction:column;">
+    <div style="height:120px;background:var(--purple-light);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="1.5">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+    </div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Moniteur signes vitaux</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;flex:1;">
+      Surveillance continue : tension, SpO2, fréquence cardiaque, température.
+    </div>
+    <span class="badge badge-purple" style="width:fit-content;">Surveillance continue</span>
+    <div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--border);font-size:13px;color:var(--blue);font-weight:500;">
+      Sur devis
+    </div>
+  </div>
+
+  <!-- Électrocardiographe -->
+  <div class="card" style="display:flex;flex-direction:column;">
+    <div style="height:120px;background:var(--danger-light);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.5">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+    </div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Électrocardiographe</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;flex:1;">
+      ECG 12 dérivations portable pour le diagnostic cardiaque terrain.
+    </div>
+    <span class="badge badge-red" style="width:fit-content;">Cardiologie terrain</span>
+    <div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--border);font-size:13px;color:var(--blue);font-weight:500;">
+      Sur devis
+    </div>
+  </div>
+
+  <!-- Glucomètre connecté -->
+  <div class="card" style="display:flex;flex-direction:column;">
+    <div style="height:120px;background:var(--amber-light);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+      </svg>
+    </div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Glucomètre connecté</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;flex:1;">
+      Mesure de la glycémie avec synchronisation automatique vers le dossier patient.
+    </div>
+    <span class="badge badge-amber" style="width:fit-content;">Diabétologie</span>
+    <div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--border);font-size:13px;color:var(--blue);font-weight:500;">
+      Sur devis
+    </div>
+  </div>
+
+  <!-- Otoscope numérique -->
+  <div class="card" style="display:flex;flex-direction:column;">
+    <div style="height:120px;background:var(--teal-light);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.5">
+        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+    </div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Kit diagnostic ORL</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;flex:1;">
+      Otoscope, ophtalmoscope et dermatoscope numériques pour examen à distance.
+    </div>
+    <span class="badge badge-green" style="width:fit-content;">ORL & Dermatologie</span>
+    <div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--border);font-size:13px;color:var(--blue);font-weight:500;">
+      Sur devis
+    </div>
+  </div>
+
+</div>
+
+<div style="margin-top:32px;padding:20px;background:var(--blue-light);border-radius:var(--radius-lg);text-align:center;">
+  <div style="font-size:15px;font-weight:600;color:var(--blue);margin-bottom:6px;">Vous souhaitez un devis ?</div>
+  <div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">
+    Contactez l'équipe Comitas e-Health pour obtenir une proposition personnalisée.
+  </div>
+  <a href="mailto:contact@comitas.es" class="btn btn-primary btn-sm">Demander un devis</a>
+</div>
+
+{% endblock %}

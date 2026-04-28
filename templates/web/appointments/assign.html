@@ -1,0 +1,388 @@
+{% extends 'web/base.html' %}
+{% block title %}Attribuer médecin & agent — Comitas e-Health{% endblock %}
+{% block page_title %}Attribuer médecin & agent terrain{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:appointments' %}" class="btn btn-outline btn-sm">← Retour</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:900px;">
+
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+  <!-- ── Infos RDV ── -->
+  <div class="card" style="margin-bottom:16px;background:var(--blue-light);border-color:rgba(24,95,165,.2);">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;">
+
+      <!-- Patient -->
+      <div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Patient</div>
+        {% if appointment.patient %}
+          <div style="font-weight:500;">{{ appointment.patient.full_name }}</div>
+          <div style="font-size:12px;color:var(--text-muted);">{{ appointment.patient.phone }}</div>
+        {% else %}
+          <div style="font-weight:500;color:var(--amber);">En attente de confirmation</div>
+          {% if appointment.created_by %}
+            <div style="font-size:12px;color:var(--text-muted);">
+              Demandé par : {{ appointment.created_by.full_name }}
+            </div>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <!-- Date & heure -->
+      <div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Date & heure</div>
+        <div style="font-weight:500;">{{ appointment.scheduled_at|date:"d/m/Y à H:i" }}</div>
+        <div style="font-size:12px;color:var(--text-muted);">{{ appointment.get_appt_type_display }}</div>
+      </div>
+
+      <!-- Spécialité + type médecin -->
+      <div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Spécialité</div>
+        <div style="font-weight:500;">{{ appointment.specialty.name|default:"Non précisée" }}</div>
+        <div style="font-size:12px;color:var(--text-muted);">
+          {% if appointment.doctor_type == 'international' %}🌍 Médecin international
+          {% else %}🇨🇮 Médecin local{% endif %}
+        </div>
+      </div>
+
+      <!-- Localisation -->
+      <div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Lieu</div>
+        {% if appointment.at_center %}
+          <div style="font-weight:500;color:var(--blue);">🏢 Notre centre</div>
+          <div style="font-size:12px;color:var(--text-muted);">Pas de déplacement</div>
+        {% elif appointment.patient_latitude and appointment.patient_longitude %}
+          <div style="font-weight:500;">📍 {{ appointment.patient_address|default:"Position GPS" }}</div>
+          <a href="#" id="maps-link" style="color:var(--teal);font-size:12px;font-weight:500;">
+            Ouvrir dans Maps ↗
+          </a>
+        {% elif appointment.patient_address %}
+          <div style="font-weight:500;">📍 {{ appointment.patient_address }}</div>
+          <div style="font-size:12px;color:var(--text-muted);">Pas de GPS</div>
+        {% else %}
+          <div style="color:var(--text-muted);font-size:12px;">Non renseignée</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Notes -->
+    {% if appointment.notes %}
+      <div style="margin-top:12px;padding-top:12px;border-top:0.5px solid rgba(24,95,165,.2);">
+        <span style="font-size:12px;color:var(--text-muted);">Notes : </span>
+        <span style="font-size:13px;">{{ appointment.notes }}</span>
+      </div>
+    {% endif %}
+
+    <!-- Carte GPS intégrée -->
+    {% if appointment.patient_latitude and appointment.patient_longitude and not appointment.at_center %}
+      <div style="margin-top:16px;border-radius:10px;overflow:hidden;height:220px;" id="map-container"></div>
+      <div style="margin-top:6px;font-size:11px;color:var(--text-muted);text-align:right;" id="gps-display"></div>
+
+      <script>
+        const lat = parseFloat("{{ appointment.patient_latitude }}".replace(',', '.'));
+        const lng = parseFloat("{{ appointment.patient_longitude }}".replace(',', '.'));
+
+        document.getElementById('gps-display').textContent = 'GPS : ' + lat.toFixed(6) + ', ' + lng.toFixed(6);
+
+        const mapsLink = document.getElementById('maps-link');
+        if (mapsLink) {
+          mapsLink.href   = 'https://maps.google.com/?q=' + lat + ',' + lng;
+          mapsLink.target = '_blank';
+        }
+
+        const iframe = document.createElement('iframe');
+        iframe.style.cssText = 'width:100%;height:100%;border:none;';
+        iframe.loading = 'lazy';
+        iframe.src = 'https://www.openstreetmap.org/export/embed.html'
+          + '?bbox=' + (lng - 0.01) + ',' + (lat - 0.01) + ',' + (lng + 0.01) + ',' + (lat + 0.01)
+          + '&layer=mapnik'
+          + '&marker=' + lat + ',' + lng;
+        document.getElementById('map-container').appendChild(iframe);
+      </script>
+    {% endif %}
+  </div>
+
+  <!-- ── Badge type médecin demandé ── -->
+  <div style="
+    background:{% if is_international %}var(--purple-light){% else %}var(--teal-light){% endif %};
+    border:0.5px solid {% if is_international %}rgba(83,74,183,.3){% else %}rgba(29,158,117,.3){% endif %};
+    border-radius:var(--radius-lg);
+    padding:14px 18px;margin-bottom:16px;
+    display:flex;align-items:center;gap:12px;">
+    <span style="font-size:28px;line-height:1;">
+      {% if is_international %}🌍{% else %}🇨🇮{% endif %}
+    </span>
+    <div style="flex:1;">
+      <div style="font-size:13px;font-weight:600;
+        color:{% if is_international %}var(--purple){% else %}var(--teal){% endif %};">
+        Le patient a demandé un {{ doctor_type_label }}
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+        {% if appointment.specialty %}
+          Spécialité : <strong>{{ appointment.specialty.name }}</strong> —
+        {% endif %}
+        <strong>{{ doctors|length }}</strong>
+        médecin{{ doctors|length|pluralize }} disponible{{ doctors|length|pluralize }}
+      </div>
+    </div>
+    {% if appointment.doctor_profile %}
+      <div style="text-align:right;">
+        <div style="font-size:11px;color:var(--text-muted);">Médecin actuel</div>
+        <div style="font-size:13px;font-weight:600;color:var(--blue);">
+          {{ appointment.doctor_profile.full_name }}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="grid-2" style="margin-bottom:16px;">
+
+      <!-- ── Médecin ── -->
+      <div class="card">
+        <div class="card-title">
+          Médecin superviseur
+          <div class="form-group" style="margin:0;min-width:160px;">
+            <select id="specialty-filter" onchange="filterDoctors(this.value)"
+                    style="font-size:12px;padding:4px 8px;">
+              <option value="">Toutes spécialités</option>
+              {% for s in specialties %}
+                <option value="{{ s.pk }}"
+                  {% if appointment.specialty.pk == s.pk %}selected{% endif %}>
+                  {{ s.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div id="doctors-list" style="max-height:400px;overflow-y:auto;">
+          {% for doc in doctors %}
+          <div class="doctor-card"
+               data-specialties="{% for s in doc.specialties.all %}{{ s.pk }} {% endfor %}"
+               onclick="selectDoctor('{{ doc.pk }}', this)"
+               style="border:0.5px solid var(--border);border-radius:10px;
+                      padding:12px;margin-bottom:8px;cursor:pointer;">
+            <div style="display:flex;align-items:flex-start;gap:10px;">
+              <input type="radio" name="doctor_profile" value="{{ doc.pk }}"
+                     id="doc_{{ doc.pk }}"
+                     {% if appointment.doctor_profile.pk == doc.pk %}checked{% endif %}
+                     style="margin-top:3px;flex-shrink:0;">
+              <div style="flex:1;">
+                <!-- Nom + badge type médecin -->
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span style="font-weight:600;font-size:13px;">{{ doc.full_name }}</span>
+                  <span style="font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500;
+                    {% if doc.doctor_type == 'international' %}
+                      background:var(--purple-light);color:var(--purple);
+                    {% else %}
+                      background:var(--teal-light);color:var(--teal);
+                    {% endif %}">
+                    {% if doc.doctor_type == 'international' %}
+                      🌍 {{ doc.country|default:"International" }}
+                    {% else %}
+                      🇨🇮 Local
+                    {% endif %}
+                  </span>
+                </div>
+                <!-- Spécialités -->
+                <div style="margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;">
+                  {% for s in doc.specialties.all %}
+                    <span class="badge badge-blue">{{ s.name }}</span>
+                  {% endfor %}
+                </div>
+                <!-- Disponibilités -->
+                <div style="font-size:11px;color:var(--text-muted);">
+                  {% for avail in doc.availabilities.all %}
+                    <span style="margin-right:6px;">
+                      {{ avail.get_day_of_week_display }}
+                      {{ avail.start_time|time:"H:i" }}-{{ avail.end_time|time:"H:i" }}
+                    </span>
+                  {% empty %}Pas de disponibilités{% endfor %}
+                </div>
+                {% if doc.consultation_fee %}
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">
+                    Tarif : {{ doc.consultation_fee|floatformat:0 }} FCFA
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div style="text-align:center;padding:32px 16px;color:var(--text-muted);">
+            <div style="font-size:32px;margin-bottom:8px;">
+              {% if is_international %}🌍{% else %}🇨🇮{% endif %}
+            </div>
+            <div style="font-size:13px;">
+              Aucun médecin {{ doctor_type_label|lower }} disponible
+              {% if appointment.specialty %}pour « {{ appointment.specialty.name }} »{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- ── Agent terrain ── -->
+      <div class="card">
+        <div class="card-title">Agent terrain</div>
+
+        {% if not appointment.at_center %}
+          <div style="margin-bottom:10px;padding:8px 12px;background:var(--amber-light);
+                      border-radius:8px;font-size:12px;color:#412402;">
+            Déplacement chez le client — un agent terrain est requis.
+          </div>
+        {% else %}
+          <div style="margin-bottom:10px;padding:8px 12px;background:var(--teal-light);
+                      border-radius:8px;font-size:12px;color:#085041;">
+            Consultation au centre — agent terrain optionnel.
+          </div>
+        {% endif %}
+
+        <div style="max-height:400px;overflow-y:auto;">
+          {% if appointment.at_center %}
+          <div onclick="selectAgent('', this)"
+               style="border:0.5px solid var(--border);border-radius:10px;
+                      padding:12px;margin-bottom:8px;cursor:pointer;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <input type="radio" name="agent" value="" id="agent_none"
+                     {% if not appointment.agent %}checked{% endif %}>
+              <div style="color:var(--text-muted);font-size:13px;">
+                Aucun agent (consultation au centre)
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          {% for agent in agents %}
+          <div class="agent-card"
+               onclick="selectAgent('{{ agent.pk }}', this)"
+               style="border:0.5px solid var(--border);border-radius:10px;
+                      padding:12px;margin-bottom:8px;cursor:pointer;">
+            <div style="display:flex;align-items:flex-start;gap:10px;">
+              <input type="radio" name="agent" value="{{ agent.pk }}"
+                     id="agent_{{ agent.pk }}"
+                     {% if appointment.agent.pk == agent.pk %}checked{% endif %}
+                     style="margin-top:3px;flex-shrink:0;">
+              <div style="flex:1;">
+                <div style="font-weight:500;font-size:13px;">{{ agent.full_name }}</div>
+                <div style="font-size:12px;color:var(--text-muted);">
+                  Zone : {{ agent.zone|default:"—" }}
+                </div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">
+                  {% for avail in agent.availabilities.all %}
+                    <span style="margin-right:6px;">
+                      {{ avail.get_day_of_week_display }}
+                      {{ avail.start_time|time:"H:i" }}-{{ avail.end_time|time:"H:i" }}
+                    </span>
+                  {% empty %}Pas de disponibilités{% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+            <div style="text-align:center;padding:20px;color:var(--text-muted);">
+              Aucun agent disponible
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Planification ── -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Planification</div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>Créneau confirmé</label>
+          <input type="datetime-local" name="new_scheduled_at"
+                 value="{{ appointment.scheduled_at|date:'Y-m-d' }}T{{ appointment.scheduled_at|time:'H:i' }}">
+        </div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select name="status">
+            <option value="pending"
+              {% if appointment.status == 'pending' %}selected{% endif %}>En attente</option>
+            <option value="confirmed"
+              {% if appointment.status == 'confirmed' %}selected{% endif %}>Confirmer le RDV</option>
+            <option value="cancelled"
+              {% if appointment.status == 'cancelled' %}selected{% endif %}>Annuler</option>
+          </select>
+        </div>
+      </div>
+      <!-- Coût -->
+      {% if appointment.consultation_fee %}
+      <div style="margin-top:8px;padding:10px 14px;background:var(--surface);
+                  border-radius:8px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:12px;color:var(--text-muted);">
+          Coût estimé (calculé automatiquement)
+        </span>
+        <span style="font-size:14px;font-weight:600;color:var(--blue);">
+          {{ appointment.consultation_fee|floatformat:0 }} FCFA
+        </span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <a href="{% url 'web:appointments' %}" class="btn btn-outline">Annuler</a>
+      <button type="submit" class="btn btn-primary">Attribuer & confirmer</button>
+    </div>
+  </form>
+</div>
+
+{% block extra_js %}
+<script>
+function selectDoctor(id, card) {
+  document.querySelectorAll('.doctor-card').forEach(c => {
+    c.style.borderColor = 'var(--border)';
+    c.style.background  = '';
+  });
+  card.style.borderColor = 'var(--blue)';
+  card.style.background  = 'var(--blue-light)';
+  document.getElementById('doc_' + id).checked = true;
+}
+
+function selectAgent(id, card) {
+  document.querySelectorAll('.agent-card, [onclick^="selectAgent"]').forEach(c => {
+    c.style.borderColor = 'var(--border)';
+    c.style.background  = '';
+  });
+  card.style.borderColor = 'var(--teal)';
+  card.style.background  = 'var(--teal-light)';
+  if (id) {
+    document.getElementById('agent_' + id).checked = true;
+  } else {
+    const none = document.getElementById('agent_none');
+    if (none) none.checked = true;
+  }
+}
+
+function filterDoctors(specialtyId) {
+  document.querySelectorAll('.doctor-card').forEach(card => {
+    card.style.display = (!specialtyId || card.dataset.specialties.includes(specialtyId)) ? '' : 'none';
+  });
+}
+
+document.querySelectorAll('.doctor-card').forEach(card => {
+  if (card.querySelector('input[type=radio]:checked')) {
+    card.style.borderColor = 'var(--blue)';
+    card.style.background  = 'var(--blue-light)';
+  }
+});
+document.querySelectorAll('.agent-card').forEach(card => {
+  if (card.querySelector('input[type=radio]:checked')) {
+    card.style.borderColor = 'var(--teal)';
+    card.style.background  = 'var(--teal-light)';
+  }
+});
+
+const initSpecialty = '{{ appointment.specialty.pk|default:"" }}';
+if (initSpecialty) filterDoctors(initSpecialty);
+</script>
+{% endblock %}
+{% endblock %}

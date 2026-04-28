@@ -1,0 +1,657 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Connexion — Comitas e-Health</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:       #CC1F2D;
+      --red-dark:  #A8172A;
+      --red-lt:    #E8384A;
+      --navy:      #1A2B6D;
+      --navy-dark: #0F1A47;
+      --navy-mid:  #243585;
+      --navy-lt:   #3A52A8;
+      --white:     #FFFFFF;
+      --text:      #12142A;
+      --text-soft: #6B6B7E;
+      --serif:     'Libre Baskerville', Georgia, serif;
+      --sans:      'Plus Jakarta Sans', system-ui, sans-serif;
+      --ease:      cubic-bezier(.22,.68,0,1.18);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      background:
+        linear-gradient(rgba(10,13,35,.58), rgba(10,13,35,.60)),
+        url("{% static 'images/login-medical-bg.jpg' %}") center/cover no-repeat fixed;
+    }
+
+    /* Orbes décoratifs */
+    body::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(58,82,168,.22), transparent 26%),
+        radial-gradient(circle at 85% 20%, rgba(204,31,45,.18), transparent 24%),
+        radial-gradient(circle at 78% 82%, rgba(255,255,255,.06), transparent 20%);
+      pointer-events: none;
+    }
+
+    /* Grille de fond */
+    body::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, black 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* ── Shell ── */
+    .login-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1180px;
+      min-height: 700px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      border-radius: 34px;
+      overflow: hidden;
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.15);
+      backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: 0 40px 100px rgba(0,0,0,.32);
+    }
+
+    /* ── Côté gauche ── */
+    .login-left {
+      position: relative;
+      padding: 46px 44px;
+      color: white;
+      background: linear-gradient(155deg,
+        rgba(26,43,109,.75) 0%,
+        rgba(26,43,109,.52) 45%,
+        rgba(204,31,45,.44) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .login-left::before {
+      content: "";
+      position: absolute;
+      top: -120px; right: -120px;
+      width: 340px; height: 340px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.07);
+      filter: blur(10px);
+    }
+    .login-left::after {
+      content: "";
+      position: absolute;
+      bottom: -100px; left: -90px;
+      width: 280px; height: 280px;
+      border-radius: 50%;
+      background: rgba(204,31,45,.12);
+      filter: blur(10px);
+    }
+
+    /* ECG décoratif */
+    .ecg-deco {
+      position: absolute;
+      bottom: 60px; left: 0;
+      width: 100%; height: 48px;
+      opacity: .14; overflow: hidden;
+      pointer-events: none;
+    }
+    .ecg-deco svg { width: 200%; animation: ecg-scroll 8s linear infinite; }
+    @keyframes ecg-scroll {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    /* Brand */
+    .brand {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+      text-decoration: none;
+      color: white;
+      transition: opacity .2s;
+    }
+    .brand:hover { opacity: .88; }
+
+    .brand-logo-box {
+      width: 50px; height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px rgba(204,31,45,.4);
+      flex-shrink: 0; overflow: hidden;
+    }
+    .brand-logo-box img {
+      width: 32px; height: 32px; object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
+    .brand-name {
+      font-family: var(--serif);
+      font-size: 1rem; font-weight: 700; line-height: 1;
+    }
+    .brand-sub {
+      font-size: .72rem; color: rgba(255,255,255,.45);
+      letter-spacing: .12em; text-transform: uppercase; margin-top: 3px;
+    }
+
+    /* Contenu gauche */
+    .left-content { position: relative; z-index: 2; }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.14);
+      font-size: 10.5px; font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase;
+      margin-bottom: 22px; backdrop-filter: blur(8px);
+    }
+    .eyebrow::before {
+      content: ""; width: 7px; height: 7px;
+      border-radius: 50%; background: var(--red);
+      box-shadow: 0 0 8px rgba(204,31,45,.7);
+    }
+
+    .left-content h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.6rem, 4vw, 4.4rem);
+      line-height: .96; font-weight: 700;
+      margin-bottom: 16px; letter-spacing: -.02em;
+    }
+    .left-content h1 em {
+      font-style: italic; color: #FFBFC4; font-weight: 400;
+    }
+
+    .left-content p {
+      font-size: .95rem; line-height: 1.88;
+      color: rgba(255,255,255,.78); margin-bottom: 28px;
+      max-width: 480px;
+    }
+
+    .feature-stack { display: grid; gap: 10px; max-width: 460px; }
+    .feature-card {
+      display: flex; align-items: flex-start; gap: 13px;
+      padding: 14px 16px; border-radius: 16px;
+      background: rgba(255,255,255,.09);
+      border: 1px solid rgba(255,255,255,.11);
+      backdrop-filter: blur(12px);
+      transition: transform .26s var(--ease), background .22s, border-color .22s;
+    }
+    .feature-card:hover {
+      transform: translateX(5px);
+      background: rgba(255,255,255,.14);
+      border-color: rgba(204,31,45,.3);
+    }
+    .feature-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--red); flex-shrink: 0; margin-top: 4px;
+      box-shadow: 0 0 8px rgba(204,31,45,.6);
+    }
+    .feature-card strong {
+      display: block; font-size: .92rem; font-weight: 700; margin-bottom: 3px;
+    }
+    .feature-card p {
+      margin: 0; font-size: .85rem; line-height: 1.6;
+      color: rgba(255,255,255,.72);
+    }
+
+    /* Stats footer */
+    .left-footer {
+      position: relative; z-index: 2;
+      display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px;
+    }
+    .stat-box {
+      min-width: 110px; padding: 13px 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.09);
+      border: 1px solid rgba(255,255,255,.11);
+      backdrop-filter: blur(12px);
+      transition: transform .26s var(--ease), background .22s;
+    }
+    .stat-box:hover { transform: translateY(-3px); background: rgba(255,255,255,.13); }
+    .stat-box strong {
+      display: block; font-family: var(--serif);
+      font-size: 1.1rem; font-weight: 700; margin-bottom: 3px;
+    }
+    .stat-box span { font-size: .78rem; color: rgba(255,255,255,.6); }
+
+    /* Lien vitrine */
+    .vitrine-link {
+      position: relative; z-index: 2;
+      display: inline-flex; align-items: center; gap: 7px;
+      margin-top: 16px; font-size: .83rem; font-weight: 600;
+      color: rgba(255,255,255,.55);
+      text-decoration: none;
+      transition: color .2s;
+    }
+    .vitrine-link:hover { color: rgba(255,255,255,.88); }
+    .vitrine-link svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /* ── Côté droit ── */
+    .login-right {
+      padding: 34px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,.06);
+      backdrop-filter: blur(10px);
+    }
+
+    .form-card {
+      width: 100%; max-width: 410px;
+      background: rgba(255,255,255,.80);
+      border: 1px solid rgba(255,255,255,.45);
+      box-shadow: 0 24px 70px rgba(10,13,60,.22);
+      border-radius: 28px; padding: 30px;
+      backdrop-filter: blur(20px);
+      position: relative;
+      transition: transform .28s var(--ease), box-shadow .28s;
+    }
+    .form-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 36px 90px rgba(10,13,60,.26);
+    }
+    .form-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0; height: 4px;
+      border-radius: 28px 28px 0 0;
+      background: linear-gradient(90deg, var(--navy) 0%, var(--navy-lt) 45%, var(--red) 100%);
+    }
+
+    .form-top {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 22px;
+    }
+    .form-logo {
+      width: 50px; height: 50px; border-radius: 16px;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--red) 100%);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 24px rgba(26,43,109,.22);
+      flex-shrink: 0; overflow: hidden;
+    }
+    .form-logo img {
+      width: 32px; height: 32px; object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
+    .form-top h2 {
+      font-family: var(--serif);
+      font-size: 1.4rem; color: var(--navy);
+      margin-bottom: 3px; font-weight: 700;
+    }
+    .form-top p { font-size: .87rem; color: var(--text-soft); line-height: 1.5; }
+
+    /* Onglets login / register */
+    .form-tabs {
+      display: flex; gap: 4px;
+      background: rgba(26,43,109,.07);
+      border-radius: 12px; padding: 4px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      flex: 1; padding: 9px;
+      border: none; border-radius: 9px;
+      font-family: var(--sans);
+      font-size: .84rem; font-weight: 600;
+      cursor: pointer; background: transparent;
+      color: var(--text-soft);
+      transition: all .2s;
+    }
+    .tab-btn.active {
+      background: white;
+      color: var(--navy);
+      box-shadow: 0 2px 8px rgba(26,43,109,.12);
+    }
+
+    .error-msg {
+      background: rgba(204,31,45,.08);
+      border: 1px solid rgba(204,31,45,.16);
+      color: var(--red-dark);
+      padding: 12px 14px; border-radius: 12px;
+      font-size: .87rem; line-height: 1.55;
+      margin-bottom: 16px;
+    }
+    .register-error {
+      background: rgba(204,31,45,.08);
+      border: 1px solid rgba(204,31,45,.16);
+      color: var(--red-dark);
+      padding: 12px 14px; border-radius: 12px;
+      font-size: .87rem; line-height: 1.55;
+      margin-bottom: 16px;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block; font-size: .82rem; font-weight: 700;
+      color: var(--navy); margin-bottom: 7px;
+      letter-spacing: .04em; text-transform: uppercase;
+    }
+    input[type=email], input[type=password],
+    input[type=text], input[type=tel] {
+      width: 100%; height: 50px;
+      padding: 0 15px; border-radius: 13px;
+      border: 1px solid rgba(26,43,109,.12);
+      background: rgba(255,255,255,.88);
+      font-size: .92rem; font-family: var(--sans);
+      color: var(--text);
+      transition: all .2s; outline: none;
+    }
+    input::placeholder { color: #9AA3B5; }
+    input:focus {
+      border-color: var(--navy-lt);
+      background: white;
+      box-shadow: 0 0 0 4px rgba(26,43,109,.10);
+    }
+
+    .form-row {
+      display: flex; align-items: center;
+      justify-content: space-between; gap: 10px;
+      margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .helper-text { font-size: .81rem; color: var(--text-soft); }
+    .forgot-link {
+      font-size: .82rem; color: var(--red);
+      font-weight: 700; text-decoration: none;
+      transition: opacity .2s;
+    }
+    .forgot-link:hover { opacity: .78; }
+
+    .btn-login {
+      width: 100%; height: 52px;
+      border: none; border-radius: 14px;
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+      color: white; font-family: var(--sans);
+      font-size: .92rem; font-weight: 700;
+      letter-spacing: .01em; cursor: pointer;
+      box-shadow: 0 14px 28px rgba(204,31,45,.28);
+      transition: transform .22s var(--ease), box-shadow .22s, filter .22s;
+    }
+    .btn-login:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 20px 36px rgba(204,31,45,.36);
+      filter: brightness(1.04);
+    }
+
+    .bottom-note {
+      text-align: center; margin-top: 16px;
+      font-size: .82rem; color: var(--text-soft); line-height: 1.65;
+    }
+    .bottom-note strong { color: var(--navy); }
+
+    /* Panel caché par défaut */
+    #panel-login, #panel-register { display: none; }
+    #panel-login.active, #panel-register.active { display: block; }
+
+    @media (max-width: 1024px) {
+      .login-shell { grid-template-columns: 1fr; }
+      .login-left, .login-right { padding: 30px; }
+      .left-content h1 { font-size: 3rem; }
+    }
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .login-left, .login-right { padding: 20px; }
+      .form-card { padding: 22px; border-radius: 22px; }
+      .left-content h1 { font-size: 2.4rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="login-shell">
+
+  {# ── Côté gauche ── #}
+  <section class="login-left">
+
+    {# ECG animé #}
+    <div class="ecg-deco">
+      <svg viewBox="0 0 1200 48" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+        <polyline points="0,24 80,24 100,24 110,6 120,42 130,6 140,42 150,24 250,24 310,24 320,6 330,42 340,6 350,42 360,24 460,24 520,24 530,6 540,42 550,6 560,42 570,24 670,24 730,24 740,6 750,42 760,6 770,42 780,24 880,24 940,24 950,6 960,42 970,6 980,42 990,24 1200,24"
+          stroke="white" stroke-width="1.5" fill="none"/>
+      </svg>
+    </div>
+
+    <div>
+      {# Brand avec lien vitrine #}
+      <a href="{% url 'web:vitrine' %}" class="brand">
+        <div class="brand-logo-box">
+          <img src="{% static 'images/logocomitas.png' %}" alt="Logo Comitas e-Health">
+        </div>
+        <div>
+          <div class="brand-name">Comitas e-Health</div>
+          <div class="brand-sub">Côte d'Ivoire</div>
+        </div>
+      </a>
+
+      <div class="left-content">
+        <div class="eyebrow">Espace sécurisé</div>
+
+        <h1>
+          La santé,<br>
+          <em>plus noble</em>,<br>
+          plus connectée.
+        </h1>
+
+        <p>
+          Connectez-vous pour gérer vos rendez-vous, accéder à vos dossiers médicaux
+          et bénéficier d'une expérience de santé numérique fluide et sécurisée.
+        </p>
+<!-- 
+        <div class="feature-stack">
+          <div class="feature-card">
+            <div class="feature-dot"></div>
+            <div>
+              <strong>Télémédecine premium</strong>
+              <p>Consultation à distance dans un environnement rassurant et moderne.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-dot"></div>
+            <div>
+              <strong>Coordination médicale</strong>
+              <p>Rendez-vous, agents terrain et suivi centralisés dans un seul espace.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-dot"></div>
+            <div>
+              <strong>Dossier patient unifié</strong>
+              <p>Ordonnances, constantes et historique accessibles en un clic.</p>
+            </div>
+          </div>
+        </div> -->
+      </div>
+    </div>
+
+    <div>
+      <div class="left-footer">
+        <div class="stat-box">
+          <strong>360°</strong>
+          <span>Écosystème santé</span>
+        </div>
+        <div class="stat-box">
+          <strong>24/7</strong>
+          <span>Accès continu</span>
+        </div>
+        <div class="stat-box">
+          <strong>Sécurisé</strong>
+          <span>Accès contrôlé</span>
+        </div>
+      </div>
+
+      {# Lien vers la vitrine #}
+      <a href="{% url 'web:vitrine' %}" class="vitrine-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        </svg>
+        Retour à l'accueil Comitas
+      </a>
+    </div>
+
+  </section>
+
+  {# ── Côté droit ── #}
+  <section class="login-right">
+    <div class="form-card">
+
+      <div class="form-top">
+        <div class="form-logo">
+          <img src="{% static 'images/logocomitas.png' %}" alt="Logo Comitas">
+        </div>
+        <div>
+          <h2>Connexion</h2>
+          <p>Accédez à votre espace Comitas e-Health</p>
+        </div>
+      </div>
+
+      {# Onglets #}
+      <div class="form-tabs">
+        <button class="tab-btn {% if not register_error %}active{% endif %}"
+                onclick="showPanel('login', this)" type="button">
+          Se connecter
+        </button>
+        <button class="tab-btn {% if register_error %}active{% endif %}"
+                onclick="showPanel('register', this)" type="button">
+          Créer un compte
+        </button>
+      </div>
+
+      {# ── Panel Connexion ── #}
+      <div id="panel-login" class="{% if not register_error %}active{% endif %}">
+        {% if error %}
+          <div class="error-msg">{{ error }}</div>
+        {% endif %}
+
+        <form method="post">
+          {% csrf_token %}
+          {% if request.GET.next %}
+            <input type="hidden" name="next" value="{{ request.GET.next }}">
+          {% endif %}
+
+          <div class="form-group">
+            <label for="email">Adresse email</label>
+            <input type="email" id="email" name="email"
+                   placeholder="medecin@comitas.ci" required autofocus>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Mot de passe</label>
+            <input type="password" id="password" name="password"
+                   placeholder="••••••••" required>
+          </div>
+
+          <div class="form-row">
+            <span class="helper-text">Accès réservé aux utilisateurs habilités</span>
+            <a href="#" class="forgot-link">Mot de passe oublié ?</a>
+          </div>
+
+          <button type="submit" name="action" value="login" class="btn-login">
+            Se connecter →
+          </button>
+        </form>
+      </div>
+
+      {# ── Panel Inscription ── #}
+      <div id="panel-register" class="{% if register_error %}active{% endif %}">
+        {% if register_error %}
+          <div class="register-error">{{ register_error }}</div>
+        {% endif %}
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-group">
+              <label for="first_name">Prénom</label>
+              <input type="text" id="first_name" name="first_name"
+                     placeholder="Jean" required>
+            </div>
+            <div class="form-group">
+              <label for="last_name">Nom</label>
+              <input type="text" id="last_name" name="last_name"
+                     placeholder="Dupont" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg_email">Adresse email</label>
+            <input type="email" id="reg_email" name="email"
+                   placeholder="jean@email.com" required>
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Téléphone</label>
+            <input type="tel" id="phone" name="phone"
+                   placeholder="+225 00 00 00 00 00">
+          </div>
+
+          <div class="form-group">
+            <label for="reg_password">Mot de passe</label>
+            <input type="password" id="reg_password" name="password"
+                   placeholder="8 caractères minimum" required minlength="8">
+          </div>
+
+          <div class="form-group">
+            <label for="password2">Confirmer le mot de passe</label>
+            <input type="password" id="password2" name="password2"
+                   placeholder="••••••••" required>
+          </div>
+
+          <button type="submit" name="action" value="register" class="btn-login">
+            Créer mon compte →
+          </button>
+        </form>
+      </div>
+
+      <div class="bottom-note">
+        <strong>Comitas e-Health</strong><br>
+        Plateforme de télémédecine premium · Côte d'Ivoire
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+function showPanel(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-login').classList.remove('active');
+  document.getElementById('panel-register').classList.remove('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+</script>
+</body>
+</html>

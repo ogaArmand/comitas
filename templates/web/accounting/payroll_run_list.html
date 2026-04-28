@@ -1,0 +1,225 @@
+{% extends 'web/base.html' %}
+{% block title %}Lancements de paie — Comitas{% endblock %}
+{% block page_title %}Lancements de paie{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'web:payroll-profile-list' %}" class="btn btn-outline btn-sm">
+  Profils salariés
+</a>
+<a href="{% url 'web:payroll-component-list' %}" class="btn btn-outline btn-sm">
+  Composants
+</a>
+<a href="{% url 'web:payroll-run-create' %}" class="btn btn-primary btn-sm">
+  Nouveau lancement
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Lancements de paie</div>
+    <div class="page-header-sub">
+      Préparation, génération et comptabilisation des paies mensuelles.
+    </div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px 20px;margin-bottom:20px;">
+  <form method="get" class="filter-bar" style="margin-bottom:0;gap:10px;display:flex;flex-wrap:wrap;">
+    <input
+      type="text"
+      name="q"
+      value="{{ request.GET.q }}"
+      placeholder="Code ou description"
+      style="min-width:240px;"
+    >
+
+    <select name="status">
+      <option value="">Tous les statuts</option>
+      <option value="draft" {% if request.GET.status == 'draft' %}selected{% endif %}>Brouillon</option>
+      <option value="calculated" {% if request.GET.status == 'calculated' %}selected{% endif %}>Calculée</option>
+      <option value="validated" {% if request.GET.status == 'validated' %}selected{% endif %}>Validée</option>
+      <option value="posted" {% if request.GET.status == 'posted' %}selected{% endif %}>Comptabilisée</option>
+      <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>Annulée</option>
+    </select>
+
+    <select name="month">
+      <option value="">Tous les mois</option>
+      <option value="1" {% if request.GET.month == '1' %}selected{% endif %}>Janvier</option>
+      <option value="2" {% if request.GET.month == '2' %}selected{% endif %}>Février</option>
+      <option value="3" {% if request.GET.month == '3' %}selected{% endif %}>Mars</option>
+      <option value="4" {% if request.GET.month == '4' %}selected{% endif %}>Avril</option>
+      <option value="5" {% if request.GET.month == '5' %}selected{% endif %}>Mai</option>
+      <option value="6" {% if request.GET.month == '6' %}selected{% endif %}>Juin</option>
+      <option value="7" {% if request.GET.month == '7' %}selected{% endif %}>Juillet</option>
+      <option value="8" {% if request.GET.month == '8' %}selected{% endif %}>Août</option>
+      <option value="9" {% if request.GET.month == '9' %}selected{% endif %}>Septembre</option>
+      <option value="10" {% if request.GET.month == '10' %}selected{% endif %}>Octobre</option>
+      <option value="11" {% if request.GET.month == '11' %}selected{% endif %}>Novembre</option>
+      <option value="12" {% if request.GET.month == '12' %}selected{% endif %}>Décembre</option>
+    </select>
+
+    <input
+      type="number"
+      name="year"
+      value="{{ request.GET.year }}"
+      placeholder="Année"
+      min="2000"
+      style="width:120px;"
+    >
+
+    <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+  </form>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Période</th>
+          <th>Période comptable</th>
+          <th>Journal</th>
+          <th>Statut</th>
+          <th>Créée par</th>
+          <th>Validée par</th>
+          <th>Bulletins</th>
+          <th style="width:360px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for run in runs %}
+        <tr>
+          <td>
+            <strong>{{ run.code }}</strong>
+
+            {% if run.run_type == 'supplementary' %}
+              <div style="font-size:12px;color:var(--grey-500);margin-top:4px;">
+                Paie complémentaire
+              </div>
+            {% else %}
+              <div style="font-size:12px;color:var(--grey-500);margin-top:4px;">
+                Paie normale
+              </div>
+            {% endif %}
+
+            {% if run.parent_run %}
+              <div style="font-size:12px;color:var(--grey-500);margin-top:2px;">
+                Base : {{ run.parent_run.code }}
+              </div>
+            {% endif %}
+
+            {% if run.description %}
+              <div style="font-size:12px;color:var(--grey-500);margin-top:4px;">
+                {{ run.description }}
+              </div>
+            {% endif %}
+          </td>
+
+          <td>
+            {{ run.month|stringformat:"02d" }}/{{ run.year }}
+          </td>
+
+          <td>
+            {{ run.period.name|default:"—" }}
+          </td>
+
+          <td>
+            {% if run.journal %}
+              {{ run.journal.code }} - {{ run.journal.name }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+
+          <td>
+            {% if run.status == 'draft' %}
+              <span class="badge badge-grey">Brouillon</span>
+            {% elif run.status == 'calculated' %}
+              <span class="badge badge-blue">Calculée</span>
+            {% elif run.status == 'validated' %}
+              <span class="badge badge-blue">Validée</span>
+            {% elif run.status == 'posted' %}
+              <span class="badge badge-green">Comptabilisée</span>
+            {% elif run.status == 'cancelled' %}
+              <span class="badge badge-red">Annulée</span>
+            {% else %}
+              <span class="badge badge-grey">{{ run.status }}</span>
+            {% endif %}
+          </td>
+
+          <td>
+            {{ run.created_by|default:"—" }}
+          </td>
+
+          <td>
+            {{ run.validated_by|default:"—" }}
+          </td>
+
+          <td>
+            <span class="badge badge-blue">
+              {{ run.payslips.count }}
+            </span>
+          </td>
+
+          <td>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              {% if run.status == 'draft' or run.status == 'validated' %}
+              <a href="{% url 'web:payroll-run-prepare' run.pk %}" class="btn btn-outline btn-sm">
+                Préparer
+              </a>
+              {% endif %}
+
+              {% if run.status == 'draft' or run.status == 'validated' %}
+              <form method="post" action="{% url 'web:payroll-run-generate' run.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-sm">
+                  Lancer la paie
+                </button>
+              </form>
+              {% endif %}
+
+              {% if run.status == 'calculated' %}
+              <form method="post" action="{% url 'web:payroll-run-post' run.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-sm">
+                  Comptabiliser
+                </button>
+              </form>
+              {% endif %}
+
+              {% if run.status == 'posted' %}
+              <form method="post" action="{% url 'web:payroll-run-create-supplementary' run.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm">
+                  Créer complément
+                </button>
+              </form>
+              {% endif %}
+
+              <a href="{% url 'web:payslip-list' %}?run={{ run.pk }}" class="btn btn-outline btn-sm">
+                Voir bulletins
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <div class="empty-state-title">Aucun lancement de paie</div>
+              <div class="empty-state-sub">
+                Crée un lancement de paie pour commencer.
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

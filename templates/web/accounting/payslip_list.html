@@ -1,0 +1,95 @@
+{% extends 'web/base.html' %}
+{% block title %}Bulletins de salaire — Comitas{% endblock %}
+{% block page_title %}Bulletins de salaire{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'web:payroll-run-list' %}" class="btn btn-outline btn-sm">
+  Voir les paies
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Bulletins de salaire</div>
+    <div class="page-header-sub">Liste des bulletins générés pour les employés.</div>
+  </div>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Employé</th>
+          <th>Période</th>
+          <th>Salaire brut</th>
+          <th>Salaire net</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        {% for p in payslips %}
+        <tr>
+          <td>
+            <strong>{{ p.employee }}</strong>
+          </td>
+
+          <td>
+            {{ p.payroll_run.month }}/{{ p.payroll_run.year }}
+          </td>
+
+          <td>
+            {{ p.gross_salary|floatformat:2 }}
+          </td>
+
+          <td>
+            <strong>{{ p.net_salary|floatformat:2 }}</strong>
+          </td>
+
+          <td>
+            {% if p.status == 'draft' %}
+              <span class="badge badge-grey">Brouillon</span>
+            {% elif p.status == 'calculated' %}
+              <span class="badge badge-blue">Calculé</span>
+            {% elif p.status == 'validated' %}
+              <span class="badge badge-blue">Validé</span>
+            {% elif p.status == 'paid' %}
+              <span class="badge badge-green">Payé</span>
+            {% elif p.status == 'cancelled' %}
+              <span class="badge badge-red">Annulé</span>
+            {% endif %}
+          </td>
+
+          <td style="display:flex;gap:8px;">
+            <a href="{% url 'web:payslip-detail' p.pk %}" class="btn btn-outline btn-sm">
+              Voir
+            </a>
+
+            <a href="{% url 'web:payslip-pdf' p.pk %}" class="btn btn-primary btn-sm">
+              PDF
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-state-title">Aucun bulletin</div>
+              <div class="empty-state-sub">
+                Génère une paie pour créer des bulletins.
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

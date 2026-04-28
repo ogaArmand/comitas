@@ -1,0 +1,113 @@
+{% extends 'web/base.html' %}
+{% block title %}Factures — Comitas e-Health{% endblock %}
+{% block page_title %}Factures{% endblock %}
+
+{% block topbar_actions %}
+  <div style="display:flex;gap:8px;">
+    <a href="{% url 'web:invoice-create' %}" class="btn btn-primary btn-sm">+ Émettre une facture</a>
+    <span class="badge badge-amber" style="font-size:12px;padding:5px 12px;">{{ total_pending }} en attente</span>
+    <span class="badge badge-green" style="font-size:12px;padding:5px 12px;">{{ total_paid }} payées</span>
+  </div>
+{% endblock %}
+
+{% block content %}
+
+<!-- Filtres -->
+<div class="search-bar">
+  <form method="get" style="display:flex;gap:10px;align-items:center;">
+    <select name="status" style="width:200px;">
+      <option value="">Tous les statuts</option>
+      <option value="pending"   {% if request.GET.status == 'pending'   %}selected{% endif %}>En attente</option>
+      <option value="paid"      {% if request.GET.status == 'paid'      %}selected{% endif %}>Payées</option>
+      <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>Annulées</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+    {% if request.GET.status %}
+      <a href="{% url 'web:invoices' %}" class="btn btn-outline btn-sm">Réinitialiser</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card" style="padding:0;">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Patient</th>
+          <th>Consultation</th>
+          <th>Sous-total</th>
+          <th>TVA</th>
+          <th>Total</th>
+          <th>Paiement</th>
+          <th>Statut</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td style="font-family:monospace;font-size:12px;font-weight:500;">{{ inv.reference }}</td>
+          <td>
+            <a href="{% url 'web:patient-detail' inv.patient.pk %}"
+               style="color:var(--blue);text-decoration:none;font-weight:500;">
+              {{ inv.patient.full_name }}
+            </a>
+          </td>
+          <td style="font-size:12px;color:var(--text-muted);">
+            {% if inv.consultation %}{{ inv.consultation.reference }}{% else %}—{% endif %}
+          </td>
+          <td>{{ inv.subtotal|floatformat:0 }} F</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ inv.tax_amount|floatformat:0 }} F</td>
+          <td style="font-weight:600;color:var(--blue);">{{ inv.total|floatformat:0 }} FCFA</td>
+          <td>
+            {% if inv.payment_method %}
+              <span class="badge badge-purple">{{ inv.get_payment_method_display }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if inv.status == 'paid' %}<span class="badge badge-green">Payée</span>
+            {% elif inv.status == 'pending' %}<span class="badge badge-amber">En attente</span>
+            {% elif inv.status == 'cancelled' %}<span class="badge badge-red">Annulée</span>
+            {% elif inv.status == 'refunded' %}<span class="badge">Remboursée</span>
+            {% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ inv.created_at|date:"d/m/Y" }}</td>
+          <td>
+            <a href="{% url 'web:invoice-detail' inv.pk %}" class="btn btn-outline btn-sm">
+              {% if inv.status == 'pending' %}Payer{% else %}Voir{% endif %}
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="10" style="text-align:center;padding:40px;color:var(--text-muted);">
+            Aucune facture trouvée
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if is_paginated %}
+<div class="pagination">
+  {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}&status={{ request.GET.status }}" class="page-link">← Précédent</a>
+  {% endif %}
+  {% for num in page_obj.paginator.page_range %}
+    {% if page_obj.number == num %}
+      <span class="page-link active">{{ num }}</span>
+    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+      <a href="?page={{ num }}&status={{ request.GET.status }}" class="page-link">{{ num }}</a>
+    {% endif %}
+  {% endfor %}
+  {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}&status={{ request.GET.status }}" class="page-link">Suivant →</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

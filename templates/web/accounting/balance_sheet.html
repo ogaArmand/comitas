@@ -1,0 +1,189 @@
+{% extends 'web/base.html' %}
+{% block title %}Bilan — Comitas{% endblock %}
+{% block page_title %}Bilan{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'web:accounting-dashboard' %}" class="btn btn-outline btn-sm">
+  Retour comptabilité
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Bilan</div>
+    <div class="page-header-sub">
+      Actif, passif et capitaux propres.
+    </div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px 20px;margin-bottom:20px;">
+  <form method="get" class="filter-bar" style="margin-bottom:0;display:flex;gap:10px;flex-wrap:wrap;">
+    <select name="period">
+      <option value="">Choisir une période</option>
+      {% for p in periods %}
+      <option value="{{ p.pk }}" {% if selected_period and selected_period.pk == p.pk %}selected{% endif %}>
+        {{ p.name }}
+      </option>
+      {% endfor %}
+    </select>
+
+    <select name="fiscal_year">
+      <option value="">Ou un exercice</option>
+      {% for fy in fiscal_years %}
+      <option value="{{ fy.pk }}" {% if selected_fiscal_year and selected_fiscal_year.pk == fy.pk %}selected{% endif %}>
+        {{ fy.name }}
+      </option>
+      {% endfor %}
+    </select>
+
+    <button type="submit" class="btn btn-primary btn-sm">Afficher</button>
+  </form>
+</div>
+
+<div class="grid-2">
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--grey-200);background:var(--grey-50);font-weight:800;">
+      Actif
+    </div>
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr>
+            <th>Compte</th>
+            <th>Libellé</th>
+            <th style="text-align:right;">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in statement.assets %}
+          <tr>
+            <td><strong>{{ line.number }}</strong></td>
+            <td>{{ line.name }}</td>
+            <td style="text-align:right;">{{ line.balance|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3">
+              <div class="empty-state">
+                <div class="empty-state-title">Aucun actif</div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="2">Total actif</th>
+            <th style="text-align:right;">{{ statement.total_assets|floatformat:2 }}</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--grey-200);background:var(--grey-50);font-weight:800;">
+        Passif
+      </div>
+      <div class="table-wrap" style="border:none;border-radius:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Compte</th>
+              <th>Libellé</th>
+              <th style="text-align:right;">Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in statement.liabilities %}
+            <tr>
+              <td><strong>{{ line.number }}</strong></td>
+              <td>{{ line.name }}</td>
+              <td style="text-align:right;">{{ line.balance|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="3">
+                <div class="empty-state">
+                  <div class="empty-state-title">Aucun passif</div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="2">Total passif</th>
+              <th style="text-align:right;">{{ statement.total_liabilities|floatformat:2 }}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--grey-200);background:var(--grey-50);font-weight:800;">
+        Capitaux propres
+      </div>
+      <div class="table-wrap" style="border:none;border-radius:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Compte</th>
+              <th>Libellé</th>
+              <th style="text-align:right;">Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in statement.equity %}
+            <tr>
+              <td><strong>{{ line.number|default:"—" }}</strong></td>
+              <td>{{ line.name }}</td>
+              <td style="text-align:right;">{{ line.balance|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="3">
+                <div class="empty-state">
+                  <div class="empty-state-title">Aucun capital propre</div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="2">Total capitaux propres</th>
+              <th style="text-align:right;">{{ statement.total_equity|floatformat:2 }}</th>
+            </tr>
+            <tr>
+              <th colspan="2">Total passif + capitaux propres</th>
+              <th style="text-align:right;">{{ statement.total_passif|floatformat:2 }}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <div class="page-header-title" style="font-size:18px;">Équilibre du bilan</div>
+    {% if statement.is_balanced %}
+      <span class="badge badge-green">Équilibré</span>
+    {% else %}
+      <span class="badge badge-red">À vérifier</span>
+    {% endif %}
+  </div>
+  <div style="margin-top:12px;font-size:14px;">
+    Actif : <strong>{{ statement.total_assets|floatformat:2 }}</strong><br>
+    Passif + Capitaux propres : <strong>{{ statement.total_passif|floatformat:2 }}</strong>
+  </div>
+</div>
+
+{% endblock %}

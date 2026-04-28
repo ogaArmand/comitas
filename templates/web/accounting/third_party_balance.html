@@ -1,0 +1,71 @@
+{% extends 'web/base.html' %}
+{% block title %}Balance tiers — Comitas{% endblock %}
+{% block page_title %}Balance tiers{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Balance tiers</div>
+    <div class="page-header-sub">Cumul des mouvements par tiers et par compte.</div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px 20px;margin-bottom:20px;">
+  <form method="get" class="filter-bar" style="margin-bottom:0;gap:10px;display:flex;flex-wrap:wrap;">
+    <select name="period">
+      <option value="">Toutes les périodes</option>
+      {% for p in periods %}
+        <option value="{{ p.pk }}" {% if period_selected == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="third_party">
+      <option value="">Tous les tiers</option>
+      {% for item in third_parties %}
+        <option value="{{ item.pk }}" {% if third_party_selected == item.pk|stringformat:'s' %}selected{% endif %}>
+          {{ item.code }} - {{ item.name }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <input type="date" name="date_from" value="{{ date_from }}">
+    <input type="date" name="date_to" value="{{ date_to }}">
+    <button type="submit" class="btn btn-primary btn-sm">Afficher</button>
+  </form>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Code tiers</th>
+          <th>Tiers</th>
+          <th>Type</th>
+          <th>Compte</th>
+          <th>Libellé compte</th>
+          <th>Débit</th>
+          <th>Crédit</th>
+          <th>Solde net</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report.rows %}
+        <tr>
+          <td><strong>{{ row.third_party_code }}</strong></td>
+          <td>{{ row.third_party_name }}</td>
+          <td>{{ row.third_party_type }}</td>
+          <td>{{ row.account_number }}</td>
+          <td>{{ row.account_name }}</td>
+          <td>{{ row.total_debit|floatformat:2 }}</td>
+          <td>{{ row.total_credit|floatformat:2 }}</td>
+          <td>{{ row.net_balance|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8"><div class="empty-state"><div class="empty-state-title">Aucune donnée</div></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

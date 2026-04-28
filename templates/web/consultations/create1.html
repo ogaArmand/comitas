@@ -1,0 +1,127 @@
+{% extends 'web/base.html' %}
+{% block title %}Nouvelle consultation — Comitas e-Health{% endblock %}
+{% block page_title %}Nouvelle consultation{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:consultations' %}" class="btn btn-outline btn-sm">← Retour</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:900px;">
+
+  {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Patient</div>
+      <div class="form-group">
+        <label>Sélectionner un patient *</label>
+        <select name="patient" required>
+          <option value="">-- Rechercher un patient --</option>
+          {% for p in patients %}
+            <option value="{{ p.pk }}"
+              {% if request.GET.patient == p.pk|stringformat:'s' %}selected{% endif %}>
+              {{ p.full_name }} ({{ p.reference }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Informations cliniques</div>
+      <div class="form-group">
+        <label>Motif de consultation *</label>
+        <textarea name="chief_complaint" rows="2"
+                  placeholder="Ex: Contrôle glycémie, douleur thoracique..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Notes cliniques</label>
+        <textarea name="clinical_notes" rows="3"
+                  placeholder="Observations, examens réalisés..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Diagnostic</label>
+        <textarea name="diagnosis" rows="2"
+                  placeholder="Diagnostic provisoire ou confirmé..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Plan de traitement</label>
+        <textarea name="treatment_plan" rows="2"
+                  placeholder="Traitement prescrit, recommandations..."></textarea>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Signes vitaux</div>
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label>Tension systolique (mmHg)</label>
+          <input type="number" name="systolic_bp" placeholder="ex: 120">
+        </div>
+        <div class="form-group">
+          <label>Tension diastolique (mmHg)</label>
+          <input type="number" name="diastolic_bp" placeholder="ex: 80">
+        </div>
+        <div class="form-group">
+          <label>Fréquence cardiaque (bpm)</label>
+          <input type="number" name="heart_rate" placeholder="ex: 72">
+        </div>
+        <div class="form-group">
+          <label>SpO2 (%)</label>
+          <input type="number" name="spo2" step="0.1" placeholder="ex: 98">
+        </div>
+        <div class="form-group">
+          <label>Température (°C)</label>
+          <input type="number" name="temperature" step="0.1" placeholder="ex: 37.2">
+        </div>
+        <div class="form-group">
+          <label>Glycémie (g/L)</label>
+          <input type="number" name="blood_glucose" step="0.01" placeholder="ex: 1.10">
+        </div>
+        <div class="form-group">
+          <label>Poids (kg)</label>
+          <input type="number" name="weight_kg" step="0.1" id="weight"
+                 placeholder="ex: 70" oninput="calcBmi()">
+        </div>
+        <div class="form-group">
+          <label>Taille (cm)</label>
+          <input type="number" name="height_cm" id="height"
+                 placeholder="ex: 170" oninput="calcBmi()">
+        </div>
+        <div class="form-group">
+          <label>IMC (calculé)</label>
+          <input type="text" id="bmi-display" readonly placeholder="—"
+                 style="background:var(--surface);color:var(--teal);font-weight:500;">
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <a href="{% url 'web:consultations' %}" class="btn btn-outline">Annuler</a>
+      <button type="submit" class="btn btn-primary">Enregistrer la consultation</button>
+    </div>
+  </form>
+</div>
+
+{% block extra_js %}
+<script>
+function calcBmi() {
+  const w = parseFloat(document.getElementById('weight').value);
+  const h = parseFloat(document.getElementById('height').value);
+  const display = document.getElementById('bmi-display');
+  if (w && h && h > 0) {
+    const bmi = (w / ((h / 100) ** 2)).toFixed(1);
+    const cat = bmi < 18.5 ? 'Insuffisance' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Surpoids' : 'Obésité';
+    display.value = bmi + ' — ' + cat;
+  } else {
+    display.value = '—';
+  }
+}
+</script>
+{% endblock %}
+{% endblock %}

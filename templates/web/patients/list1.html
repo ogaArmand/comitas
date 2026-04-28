@@ -1,0 +1,112 @@
+{% extends 'web/base.html' %}
+{% load web_extras %}
+{% block title %}Patients — Comitas e-Health{% endblock %}
+{% block page_title %}Patients <span style="font-size:13px;font-weight:400;color:var(--text-muted);margin-left:8px;">{{ total }} inscrits</span>{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:patient-create' %}" class="btn btn-primary btn-sm">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Nouveau patient
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Recherche + filtres -->
+<div class="search-bar">
+  <form method="get" style="display:flex;gap:10px;flex:1;align-items:center;">
+    <div class="search-input-wrap" style="flex:1;">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" name="q" value="{{ q }}" placeholder="Rechercher par nom, référence, téléphone...">
+    </div>
+    <select name="commune" style="width:180px;">
+      <option value="">Toutes les communes</option>
+      {% for c in communes %}
+        <option value="{{ c }}" {% if request.GET.commune == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+    {% if q or request.GET.commune %}
+      <a href="{% url 'web:patients' %}" class="btn btn-outline btn-sm">Réinitialiser</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Table -->
+<div class="card" style="padding:0;">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Patient</th>
+          <th>Référence</th>
+          <th>Âge / Sexe</th>
+          <th>Téléphone</th>
+          <th>Commune</th>
+          <th>Antécédents</th>
+          <th>Inscrit le</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="avatar">{{ p.first_name|first|upper }}{{ p.last_name|first|upper }}</div>
+              <div>
+                <div style="font-weight:500;">{{ p.full_name }}</div>
+                <div style="font-size:11px;color:var(--text-muted);">{{ p.email|default:"-" }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-family:monospace;font-size:12px;color:var(--text-muted);">{{ p.reference }}</td>
+          <td>{{ p.age }} ans · {{ p.get_gender_display }}</td>
+          <td>{{ p.phone }}</td>
+          <td>{{ p.commune|default:"-" }}</td>
+          <td>
+            {% if p.chronic_diseases %}
+              {% for d in p.chronic_diseases|truncatechars:30|split:"," %}
+                <span class="badge badge-blue" style="margin:1px;">{{ d|strip }}</span>
+              {% endfor %}
+            {% else %}
+              <span style="color:var(--text-muted);font-size:12px;">—</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--text-muted);font-size:12px;">{{ p.created_at|date:"d/m/Y" }}</td>
+          <td>
+            <a href="{% url 'web:patient-detail' p.pk %}" class="btn btn-outline btn-sm">Voir</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">
+            Aucun patient trouvé
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<div class="pagination">
+  {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}" class="page-link">← Précédent</a>
+  {% endif %}
+  {% for num in page_obj.paginator.page_range %}
+    {% if page_obj.number == num %}
+      <span class="page-link active">{{ num }}</span>
+    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+      <a href="?page={{ num }}&q={{ q }}" class="page-link">{{ num }}</a>
+    {% endif %}
+  {% endfor %}
+  {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}&q={{ q }}" class="page-link">Suivant →</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

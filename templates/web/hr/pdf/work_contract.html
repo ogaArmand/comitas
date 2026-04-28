@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Contrat de travail — {{ doc.reference }}</title>
+  {% include 'web/hr/pdf/_base_style.html' %}
+  <style>
+    .article-title {
+      font-weight: 800;
+      font-size: 11pt;
+      color: #185FA5;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 18px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #E0E0E4;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <div class="company-name">{{ company.name }}</div>
+      <div class="company-sub">{{ company.address }}</div>
+      {% if company.phone %}<div class="company-sub">Tél : {{ company.phone }}</div>{% endif %}
+      {% if company.rccm %}<div class="company-sub">RCCM : {{ company.rccm }}</div>{% endif %}
+      {% if company.tax_id %}<div class="company-sub">NIF : {{ company.tax_id }}</div>{% endif %}
+    </div>
+    <div class="doc-ref">
+      <strong>{{ doc.reference }}</strong><br>
+      Abidjan, le {{ today|date:"d F Y" }}<br><br>
+      <span style="font-size:8pt;">Généré le {{ doc.generated_at|date:"d/m/Y à H:i" }}</span>
+    </div>
+  </div>
+
+  <div class="doc-title">
+    <h1>
+      Contrat de travail
+      {% if staff %}à {{ staff.get_contract_type_display|upper }}{% endif %}
+    </h1>
+    <div class="underline"></div>
+  </div>
+
+  <!-- Parties -->
+  <p class="body-text">
+    Entre les soussignés :
+  </p>
+
+  <div class="info-box">
+    <div style="font-weight:700;color:#185FA5;margin-bottom:8px;">L'Employeur</div>
+    <div class="info-row">
+      <span class="info-label">Raison sociale</span>
+      <span class="info-value">{{ company.name }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Siège social</span>
+      <span class="info-value">{{ company.address }}</span>
+    </div>
+    {% if company.rccm %}
+    <div class="info-row">
+      <span class="info-label">RCCM</span>
+      <span class="info-value">{{ company.rccm }}</span>
+    </div>
+    {% endif %}
+    {% if company.tax_id %}
+    <div class="info-row">
+      <span class="info-label">NIF</span>
+      <span class="info-value">{{ company.tax_id }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <p class="body-text" style="text-align:center;font-weight:600;color:#6B6B78;">
+    — d'une part —
+  </p>
+
+  <div class="info-box">
+    <div style="font-weight:700;color:#185FA5;margin-bottom:8px;">L'Employé(e)</div>
+    <div class="info-row">
+      <span class="info-label">Nom et prénoms</span>
+      <span class="info-value">{{ doc.employee.full_name|upper }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Email</span>
+      <span class="info-value">{{ doc.employee.email }}</span>
+    </div>
+    {% if staff %}
+    <div class="info-row">
+      <span class="info-label">Matricule</span>
+      <span class="info-value">{{ staff.employee_id }}</span>
+    </div>
+    {% if staff.national_id %}
+    <div class="info-row">
+      <span class="info-label">CNI / Passeport</span>
+      <span class="info-value">{{ staff.national_id }}</span>
+    </div>
+    {% endif %}
+    {% if staff.cnps_number %}
+    <div class="info-row">
+      <span class="info-label">N° CNPS</span>
+      <span class="info-value">{{ staff.cnps_number }}</span>
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+
+  <p class="body-text" style="text-align:center;font-weight:600;color:#6B6B78;">
+    — d'autre part —
+  </p>
+
+  <p class="body-text">
+    Il a été convenu et arrêté ce qui suit :
+  </p>
+
+  <!-- Article 1 : Engagement -->
+  <div class="article-title">Article 1 — Engagement et nature du contrat</div>
+  <p class="body-text">
+    {% if company.name %}<span class="highlight">{{ company.name }}</span>{% endif %}
+    engage
+    <span class="highlight">{{ doc.employee.full_name }}</span>
+    en qualité de <span class="highlight">{{ staff.job_title|default:"employé(e)" }}</span>
+    {% if staff and staff.department %}au sein du département {{ staff.department }}{% endif %},
+    dans le cadre d'un contrat à
+    <span class="highlight">{{ staff.get_contract_type_display }}</span>.
+  </p>
+
+  <!-- Article 2 : Durée -->
+  <div class="article-title">Article 2 — Durée du contrat</div>
+  <p class="body-text">
+    Le présent contrat prend effet le
+    <span class="highlight">
+      {% if doc.contract_start %}{{ doc.contract_start|date:"d F Y" }}
+      {% elif staff and staff.hire_date %}{{ staff.hire_date|date:"d F Y" }}
+      {% else %}___/___/______{% endif %}
+    </span>
+    {% if staff and staff.contract_type == 'cdd' and doc.contract_end %}
+      et prend fin le <span class="highlight">{{ doc.contract_end|date:"d F Y" }}</span>.
+    {% elif staff and staff.contract_type == 'cdi' %}
+      pour une durée indéterminée.
+    {% endif %}
+  </p>
+
+  <!-- Article 3 : Rémunération -->
+  <div class="article-title">Article 3 — Rémunération</div>
+  <p class="body-text">
+    En contrepartie de ses services, l'employé(e) percevra une rémunération mensuelle brute de
+    <span class="highlight">
+      {% if doc.contract_salary %}{{ doc.contract_salary|floatformat:0 }} FCFA
+      {% elif staff and staff.base_salary %}{{ staff.base_salary|floatformat:0 }} FCFA
+      {% else %}_______________ FCFA{% endif %}
+    </span>,
+    versée selon les modalités en vigueur au sein de la structure.
+  </p>
+
+  <!-- Article 4 : Obligations -->
+  <div class="article-title">Article 4 — Obligations des parties</div>
+  <p class="body-text">
+    L'employé(e) s'engage à exercer ses fonctions avec diligence, loyauté et discrétion,
+    dans le respect du règlement intérieur et des procédures de <span class="highlight">{{ company.name }}</span>.
+    L'employeur s'engage à remplir l'ensemble de ses obligations légales et conventionnelles
+    vis-à-vis de l'employé(e).
+  </p>
+
+  <!-- Article 5 : Droit applicable -->
+  <div class="article-title">Article 5 — Droit applicable</div>
+  <p class="body-text">
+    Le présent contrat est régi par le Code du Travail de la République de Côte d'Ivoire
+    et la Convention Collective applicable au secteur d'activité de l'employeur.
+  </p>
+
+  <hr class="divider">
+
+  <p class="body-text" style="text-align:center;font-size:10pt;color:#6B6B78;">
+    Fait en deux (2) exemplaires originaux à Abidjan, le {{ today|date:"d F Y" }}.
+  </p>
+
+  <!-- Signatures -->
+  <div style="display:flex;justify-content:space-between;margin-top:32px;">
+    <div class="signature-block">
+      <div class="signature-line"></div>
+      <div class="signature-label">L'Employé(e)</div>
+      <div class="signature-name">{{ doc.employee.full_name }}</div>
+      <div style="font-size:8pt;color:#9A9AA8;margin-top:2px;">(Lu et approuvé)</div>
+    </div>
+    <div class="stamp-area">Cachet &<br>Signature</div>
+    <div class="signature-block">
+      <div class="signature-line"></div>
+      <div class="signature-label">Pour la Direction Générale</div>
+      <div class="signature-name">{{ company.name }}</div>
+    </div>
+  </div>
+
+  <p class="page-number">
+    Contrat de travail — {{ doc.reference }} — {{ company.name }} — {{ today|date:"Y" }}
+  </p>
+
+</body>
+</html>

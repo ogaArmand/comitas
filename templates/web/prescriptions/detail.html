@@ -1,0 +1,113 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ prescription.reference }} — Comitas e-Health{% endblock %}
+{% block page_title %}Ordonnance {{ prescription.reference }}{% endblock %}
+
+{% block topbar_actions %}
+  <button onclick="window.print()" class="btn btn-outline btn-sm">Imprimer</button>
+  <a href="{% url 'web:consultation-detail' prescription.consultation.pk %}" class="btn btn-outline btn-sm">
+    Consultation
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<!-- En-tête -->
+<div class="card" style="margin-bottom:20px;background:var(--blue);border-color:transparent;">
+  <div style="display:flex;justify-content:space-between;">
+    <div>
+      <div style="font-size:16px;font-weight:600;color:#fff;">Comitas e-Health</div>
+      <div style="font-size:12px;color:rgba(255,255,255,.7);">Plateforme de télémédecine · Abidjan, Côte d'Ivoire</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:11px;color:rgba(255,255,255,.6);">ORDONNANCE</div>
+      <div style="font-size:15px;font-weight:600;color:#fff;">{{ prescription.reference }}</div>
+      <div style="font-size:12px;color:rgba(255,255,255,.7);">{{ prescription.created_at|date:"d F Y" }}</div>
+      {% if prescription.valid_until %}
+        <div style="font-size:11px;color:rgba(255,255,255,.6);">Valable jusqu'au {{ prescription.valid_until|date:"d/m/Y" }}</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Médecin / Patient -->
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:10px;">MÉDECIN PRESCRIPTEUR</div>
+    <div style="font-weight:500;">{{ prescription.doctor.full_name|default:"—" }}</div>
+    <div style="font-size:13px;color:var(--text-muted);">Médecin généraliste</div>
+    <div style="font-size:13px;color:var(--text-muted);">{{ prescription.doctor.phone|default:"" }}</div>
+  </div>
+  <div class="card">
+    <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:10px;">PATIENT</div>
+    <div style="font-weight:500;">
+      <a href="{% url 'web:patient-detail' prescription.consultation.patient.pk %}"
+         style="color:var(--blue);text-decoration:none;">
+        {{ prescription.consultation.patient.full_name }}
+      </a>
+    </div>
+    <div style="font-size:13px;color:var(--text-muted);">{{ prescription.consultation.patient.age }} ans</div>
+    <div style="font-size:13px;color:var(--text-muted);">{{ prescription.consultation.patient.reference }}</div>
+  </div>
+</div>
+
+<!-- Médicaments -->
+<div class="card" style="margin-bottom:20px;">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:12px;border-bottom:0.5px solid var(--border);">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+    <span style="font-size:14px;font-weight:600;">Médicaments prescrits</span>
+  </div>
+  {% for item in prescription.items.all %}
+  <div style="padding:14px 0;{% if not forloop.last %}border-bottom:0.5px solid var(--border);{% endif %}display:flex;gap:14px;">
+    <div style="width:28px;height:28px;border-radius:50%;background:var(--blue-light);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--blue);flex-shrink:0;">
+      {{ forloop.counter }}
+    </div>
+    <div style="flex:1;">
+      <div style="font-size:14px;font-weight:500;margin-bottom:6px;">{{ item.medication }}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="badge badge-blue">{{ item.dosage }}</span>
+        <span class="badge badge-green">{{ item.duration }}</span>
+        {% if item.instructions %}
+          <span class="badge badge-amber">{{ item.instructions }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div style="color:var(--text-muted);">Aucun médicament prescrit.</div>
+  {% endfor %}
+</div>
+
+<!-- Instructions -->
+{% if prescription.instructions %}
+<div class="card" style="margin-bottom:20px;background:var(--amber-light);border-color:rgba(186,117,23,.2);">
+  <div style="display:flex;gap:10px;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8" style="flex-shrink:0;margin-top:2px;">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--amber);margin-bottom:4px;">Instructions importantes</div>
+      <div style="font-size:13px;color:#412402;line-height:1.6;">{{ prescription.instructions }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Signature -->
+<div class="grid-2">
+  <div class="card">
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:24px;">Signature & cachet du médecin</div>
+    <div style="border-bottom:0.5px solid var(--border);margin-bottom:8px;"></div>
+    <div style="font-weight:500;">{{ prescription.doctor.full_name|default:"" }}</div>
+    <div style="font-size:12px;color:var(--text-muted);">Médecin — Comitas e-Health</div>
+  </div>
+  <div class="card">
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:24px;">Cachet établissement</div>
+    <div style="border-bottom:0.5px solid var(--border);margin-bottom:8px;"></div>
+    <div style="font-weight:500;">Comitas e-Health</div>
+    <div style="font-size:12px;color:var(--text-muted);">Plateforme agréée · Abidjan</div>
+  </div>
+</div>
+
+{% endblock %}

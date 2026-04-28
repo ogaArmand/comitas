@@ -1,0 +1,228 @@
+{% extends 'web/base.html' %}
+{% block title %}Mes documents — Comitas e-Health{% endblock %}
+{% block page_title %}Mes documents{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:request-document' %}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+    Nouvelle demande
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Mes documents</div>
+    <div class="page-header-sub">Suivez vos demandes et téléchargez vos documents disponibles</div>
+  </div>
+</div>
+
+{# ── Types de documents disponibles ── #}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+            gap:14px;margin-bottom:28px;">
+
+  <a href="{% url 'web:request-document' %}?type=work_certificate" style="text-decoration:none;">
+    <div style="background:var(--white);border:1px solid var(--grey-200);
+                border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow-sm);
+                transition:all .15s;"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='var(--shadow-sm)';this.style.transform='none'">
+      <div style="font-size:28px;margin-bottom:8px;">📄</div>
+      <div style="font-weight:700;color:var(--blue);font-size:13px;">Attestation de travail</div>
+      <div style="font-size:11px;color:var(--grey-400);margin-top:4px;">
+        Justifie votre situation professionnelle
+      </div>
+    </div>
+  </a>
+
+  <a href="{% url 'web:request-document' %}?type=first_service_cert" style="text-decoration:none;">
+    <div style="background:var(--white);border:1px solid var(--grey-200);
+                border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow-sm);
+                transition:all .15s;"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='var(--shadow-sm)';this.style.transform='none'">
+      <div style="font-size:28px;margin-bottom:8px;">🎓</div>
+      <div style="font-weight:700;color:var(--blue);font-size:13px;">
+        Certificat de prise de service
+      </div>
+      <div style="font-size:11px;color:var(--grey-400);margin-top:4px;">
+        Confirme votre date d'entrée en service
+      </div>
+    </div>
+  </a>
+
+  <a href="{% url 'web:request-document' %}?type=absence_auth" style="text-decoration:none;">
+    <div style="background:var(--white);border:1px solid var(--grey-200);
+                border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow-sm);
+                transition:all .15s;"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='var(--shadow-sm)';this.style.transform='none'">
+      <div style="font-size:28px;margin-bottom:8px;">📅</div>
+      <div style="font-weight:700;color:var(--warning);font-size:13px;">
+        Autorisation d'absence
+      </div>
+      <div style="font-size:11px;color:var(--grey-400);margin-top:4px;">
+        Pour une absence ponctuelle autorisée
+      </div>
+    </div>
+  </a>
+
+  <a href="{% url 'web:request-document' %}?type=work_contract" style="text-decoration:none;">
+    <div style="background:var(--white);border:1px solid var(--grey-200);
+                border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow-sm);
+                transition:all .15s;"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='var(--shadow-sm)';this.style.transform='none'">
+      <div style="font-size:28px;margin-bottom:8px;">📝</div>
+      <div style="font-weight:700;color:var(--success);font-size:13px;">Contrat de travail</div>
+      <div style="font-size:11px;color:var(--grey-400);margin-top:4px;">
+        Copie de votre contrat signé
+      </div>
+    </div>
+  </a>
+
+</div>
+
+{# ── Mes demandes ── #}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+    <div style="font-size:14px;font-weight:800;color:var(--grey-900);">Mes demandes</div>
+    <div style="font-size:12px;color:var(--grey-400);">
+      Historique de toutes vos demandes de documents
+    </div>
+  </div>
+
+  {% if documents %}
+  <div style="padding:8px;">
+    {% for doc in documents %}
+    <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;
+                border-radius:var(--radius);margin-bottom:6px;
+                border:1px solid
+                  {% if doc.status == 'signed' %}rgba(29,158,117,.2)
+                  {% elif doc.status == 'rejected' %}rgba(163,45,45,.15)
+                  {% else %}var(--grey-200){% endif %};
+                background:
+                  {% if doc.status == 'signed' %}var(--success-light)
+                  {% elif doc.status == 'rejected' %}var(--red-light)
+                  {% else %}var(--white){% endif %};">
+
+      {# Icône #}
+      <div style="font-size:28px;flex-shrink:0;">{{ doc.doc_type_icon }}</div>
+
+      {# Infos #}
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:14px;color:var(--grey-900);">
+          {{ doc.get_doc_type_display }}
+        </div>
+        <div style="font-size:12px;color:var(--grey-400);margin-top:2px;">
+          {{ doc.reference }} · Demandé le {{ doc.created_at|date:"d/m/Y" }}
+        </div>
+
+        {% if doc.doc_type == 'absence_auth' and doc.absence_start %}
+        <div style="font-size:11px;color:var(--grey-500);margin-top:2px;">
+          📅 {{ doc.absence_start|date:"d/m" }} → {{ doc.absence_end|date:"d/m/Y" }}
+          ({{ doc.absence_duration }} jour{{ doc.absence_duration|pluralize }})
+        </div>
+        {% endif %}
+
+        {% if doc.reason %}
+        <div style="font-size:11px;color:var(--grey-400);margin-top:2px;">
+          Motif : {{ doc.reason|truncatechars:60 }}
+        </div>
+        {% endif %}
+
+        {% if doc.review_note and doc.status == 'rejected' %}
+        <div style="font-size:11px;color:var(--red);margin-top:4px;
+                    background:rgba(163,45,45,.1);padding:4px 8px;border-radius:4px;">
+          Motif de refus : {{ doc.review_note }}
+        </div>
+        {% endif %}
+      </div>
+
+      {# Statut + action #}
+      <div style="text-align:right;flex-shrink:0;">
+
+        {# Statut #}
+        {% if doc.status == 'pending' %}
+          <span class="badge badge-amber" style="margin-bottom:6px;display:block;">
+            ⏳ En attente
+          </span>
+          <div style="font-size:11px;color:var(--grey-400);">
+            Traitement en cours par la RH
+          </div>
+
+        {% elif doc.status == 'approved' %}
+          <span class="badge badge-blue" style="margin-bottom:6px;display:block;">
+            ✓ Approuvée
+          </span>
+          <div style="font-size:11px;color:var(--grey-400);">
+            Génération du PDF en cours...
+          </div>
+
+        {% elif doc.status == 'generated' %}
+          <span class="badge badge-amber" style="margin-bottom:6px;display:block;">
+            🖨 PDF généré
+          </span>
+          <div style="font-size:11px;color:var(--grey-400);">
+            En attente de soumission au DG
+          </div>
+
+        {% elif doc.status == 'pending_sign' %}
+          <span class="badge" style="background:#F0E6FF;color:#6B21A8;
+                margin-bottom:6px;display:block;">
+            ✍ En attente signature DG
+          </span>
+          <div style="font-size:11px;color:var(--grey-400);">
+            Le DG doit signer le document imprimé
+          </div>
+
+        {% elif doc.status == 'signed' %}
+          <span class="badge badge-green" style="margin-bottom:8px;display:block;">
+            ✅ Disponible
+          </span>
+          <a href="{% url 'web:hr-doc-download' doc.pk %}"
+             class="btn btn-primary btn-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 style="width:13px;height:13px;">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Télécharger
+          </a>
+
+        {% elif doc.status == 'rejected' %}
+          <span class="badge badge-red" style="margin-bottom:8px;display:block;">
+            ✕ Refusée
+          </span>
+          <a href="{% url 'web:request-document' %}?type={{ doc.doc_type }}"
+             class="btn btn-outline btn-sm">
+            Refaire la demande
+          </a>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state" style="padding:40px;">
+    <div class="empty-state-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+      </svg>
+    </div>
+    <div class="empty-state-title">Aucune demande pour l'instant</div>
+    <div class="empty-state-sub">
+      Cliquez sur un type de document ci-dessus pour faire votre première demande.
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

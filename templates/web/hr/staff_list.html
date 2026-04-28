@@ -1,0 +1,207 @@
+{% extends 'web/base.html' %}
+{% block title %}Personnel — Comitas e-Health{% endblock %}
+{% block page_title %}Personnel{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:staff-create' %}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Ajouter un employé
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Liste du personnel</div>
+    <div class="page-header-sub">
+      <strong style="color:var(--blue);">{{ total }}</strong> employé{{ total|pluralize }} trouvé{{ total|pluralize }}
+    </div>
+  </div>
+</div>
+
+{# ── Filtres ── #}
+<div class="card" style="margin-bottom:20px;padding:14px 20px;">
+  <form method="get">
+    <div class="filter-bar" style="margin-bottom:0;">
+      <div class="search-wrap" style="flex:1;min-width:220px;">
+        <span class="search-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+        </span>
+        <input type="text" name="q" value="{{ request.GET.q }}"
+               placeholder="Nom, matricule, poste...">
+      </div>
+      <select name="role" style="width:180px;">
+        <option value="">Tous les rôles</option>
+        <option value="doctor"    {% if request.GET.role == 'doctor'    %}selected{% endif %}>Médecin</option>
+        <option value="agent"     {% if request.GET.role == 'agent'     %}selected{% endif %}>Agent terrain</option>
+        <option value="secretary" {% if request.GET.role == 'secretary' %}selected{% endif %}>Secrétaire</option>
+        <option value="admin"     {% if request.GET.role == 'admin'     %}selected{% endif %}>Administrateur</option>
+      </select>
+      <select name="status" style="width:150px;">
+        <option value="active"    {% if request.GET.status == 'active'    %}selected{% endif %}>Actifs</option>
+        <option value="inactive"  {% if request.GET.status == 'inactive'  %}selected{% endif %}>Inactifs</option>
+        <option value="suspended" {% if request.GET.status == 'suspended' %}selected{% endif %}>Suspendus</option>
+        <option value=""          {% if not request.GET.status            %}selected{% endif %}>Tous</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             style="width:13px;height:13px;">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+        Filtrer
+      </button>
+      {% if request.GET.q or request.GET.role %}
+        <a href="{% url 'web:staff-list' %}" class="btn btn-outline btn-sm">Réinitialiser</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+{# ── Tableau ── #}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:260px;">Employé</th>
+          <th>Matricule</th>
+          <th>Poste / Département</th>
+          <th>Contrat</th>
+          <th>Ancienneté</th>
+          <th>Salaire base</th>
+          <th>Statut</th>
+          <th style="width:80px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in staff %}
+        <tr style="cursor:pointer;"
+            onclick="window.location='{% url 'web:staff-detail' s.pk %}'">
+          <td>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar" style="flex-shrink:0;">
+                {{ s.user.first_name|first|upper }}{{ s.user.last_name|first|upper }}
+              </div>
+              <div>
+                <div style="font-weight:700;color:var(--grey-900);">{{ s.full_name }}</div>
+                <div style="font-size:11px;color:var(--grey-400);">{{ s.user.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <code style="font-size:11px;color:var(--blue);background:var(--blue-light);
+                         padding:2px 7px;border-radius:4px;font-weight:700;">
+              {{ s.employee_id }}
+            </code>
+          </td>
+          <td>
+            <div style="font-weight:600;color:var(--grey-900);font-size:13px;">
+              {{ s.job_title|default:"—" }}
+            </div>
+            {% if s.department %}
+              <div style="font-size:11px;color:var(--grey-400);">{{ s.department }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge badge-{% if s.contract_type == 'cdi' %}green{% elif s.contract_type == 'cdd' %}amber{% else %}blue{% endif %}">
+              {{ s.get_contract_type_display }}
+            </span>
+            {% if s.end_date %}
+              <div style="font-size:10px;color:var(--grey-400);margin-top:3px;">
+                Fin : {{ s.end_date|date:"d/m/Y" }}
+              </div>
+            {% endif %}
+          </td>
+          <td>
+            <div style="font-size:13px;font-weight:600;color:var(--grey-900);">
+              {{ s.seniority_years }} an{{ s.seniority_years|pluralize }}
+            </div>
+            {% if s.hire_date %}
+              <div style="font-size:11px;color:var(--grey-400);">
+                Depuis {{ s.hire_date|date:"d/m/Y" }}
+              </div>
+            {% endif %}
+          </td>
+          <td>
+            {% if s.base_salary %}
+              <div style="font-weight:700;font-size:13px;color:var(--grey-900);">
+                {{ s.base_salary|floatformat:0 }}
+                <span style="font-size:10px;color:var(--grey-400);">FCFA</span>
+              </div>
+            {% else %}
+              <span style="color:var(--grey-300);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if s.status == 'active' %}
+              <span class="badge badge-green">Actif</span>
+            {% elif s.status == 'suspended' %}
+              <span class="badge badge-red">Suspendu</span>
+            {% else %}
+              <span class="badge badge-grey">Inactif</span>
+            {% endif %}
+          </td>
+          <td onclick="event.stopPropagation();">
+           <div style="display:flex;gap:6px;">
+            <a href="{% url 'web:staff-detail' s.pk %}" class="btn btn-outline btn-xs">Voir</a>
+            <a href="{% url 'web:staff-update' s.pk %}" class="btn btn-outline btn-xs">Modifier</a>
+          </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8">
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/>
+                </svg>
+              </div>
+              <div class="empty-state-title">Aucun employé trouvé</div>
+              <div class="empty-state-sub">
+                <a href="{% url 'web:staff-create' %}" class="btn btn-primary btn-sm"
+                   style="margin-top:10px;">+ Ajouter un employé</a>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+  <div style="display:flex;align-items:center;justify-content:space-between;
+              padding:14px 20px;border-top:1px solid var(--grey-200);background:var(--grey-50);">
+    <div style="font-size:12px;color:var(--grey-400);">
+      Page <strong style="color:var(--grey-700);">{{ page_obj.number }}</strong>
+      sur <strong style="color:var(--grey-700);">{{ page_obj.paginator.num_pages }}</strong>
+    </div>
+    <div class="pagination" style="margin-top:0;">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q }}&role={{ request.GET.role }}&status={{ request.GET.status }}" class="page-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        </a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="page-link active">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?page={{ num }}&q={{ request.GET.q }}&role={{ request.GET.role }}&status={{ request.GET.status }}" class="page-link">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q }}&role={{ request.GET.role }}&status={{ request.GET.status }}" class="page-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

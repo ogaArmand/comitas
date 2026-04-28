@@ -1,0 +1,285 @@
+{% extends 'web/base.html' %}
+{% block title %}Demander un document — Comitas e-Health{% endblock %}
+{% block page_title %}Demander un document{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:my-documents' %}" class="btn btn-outline btn-sm">← Mes documents</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .doc-type-card {
+    border: 2px solid var(--grey-200);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    cursor: pointer;
+    transition: all .15s;
+    background: var(--white);
+    text-align: center;
+  }
+  .doc-type-card:hover { border-color: var(--blue); background: var(--blue-xlight); }
+  .doc-type-card.selected {
+    border-color: var(--blue);
+    background: var(--blue-xlight);
+    box-shadow: 0 0 0 3px rgba(24,95,165,.1);
+  }
+  .doc-type-card input[type=radio] { display: none; }
+  .extra-fields { display: none; }
+  .extra-fields.visible { display: block; }
+  .section-head {
+    display:flex;align-items:center;gap:12px;
+    margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--grey-200);
+  }
+  .section-head-icon {
+    width:36px;height:36px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .section-head-title { font-size:15px;font-weight:800;color:var(--grey-900); }
+  .section-head-sub { font-size:12px;color:var(--grey-400);margin-top:1px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:720px;">
+
+  {% if error %}
+  <div class="alert alert-danger" style="margin-bottom:24px;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <div class="page-header">
+    <div class="page-header-left">
+      <div class="page-header-title">Nouvelle demande de document</div>
+      <div class="page-header-sub">
+        Sélectionnez le type de document et complétez les informations requises.
+        Votre demande sera traitée sous 48h ouvrées.
+      </div>
+    </div>
+  </div>
+
+  <form method="post" id="doc-form">
+    {% csrf_token %}
+
+    {# ── 1. Type de document ── #}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--blue-light);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--blue)" stroke-width="2">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Type de document</div>
+          <div class="section-head-sub">Choisissez le document dont vous avez besoin</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+
+        <label class="doc-type-card {% if selected_type == 'work_certificate' %}selected{% endif %}"
+               for="type_wc">
+          <input type="radio" id="type_wc" name="doc_type"
+                 value="work_certificate"
+                 {% if selected_type == 'work_certificate' %}checked{% endif %}
+                 onchange="switchType('work_certificate')">
+          <div style="font-size:32px;margin-bottom:8px;">📄</div>
+          <div style="font-weight:700;color:var(--blue);font-size:13px;">
+            Attestation de travail
+          </div>
+          <div style="font-size:11px;color:var(--grey-400);margin-top:4px;">
+            Pour toute démarche administrative ou bancaire
+          </div>
+        </label>
+
+        <label class="doc-type-card {% if selected_type == 'first_service_cert' %}selected{% endif %}"
+               for="type_fs">
+          <input type="radio" id="type_fs" name="doc_type"
+                 value="first_service_cert"
+                 {% if selected_type == 'first_service_cert' %}checked{% endif %}
+                 onchange="switchType('first_service_cert')">
+          <div style="font-size:32px;margin-bottom:8px;">🎓</div>
+          <div style="font-weight:700;color:var(--purple);font-size:13px;">
+            Certificat de prise de service
+          </div>
+          <div style="font-size:11px;color:var(--grey-400);margin-top:4px;">
+            Confirme votre date d'entrée en service
+          </div>
+        </label>
+
+        <label class="doc-type-card {% if selected_type == 'absence_auth' %}selected{% endif %}"
+               for="type_abs">
+          <input type="radio" id="type_abs" name="doc_type"
+                 value="absence_auth"
+                 {% if selected_type == 'absence_auth' %}checked{% endif %}
+                 onchange="switchType('absence_auth')">
+          <div style="font-size:32px;margin-bottom:8px;">📅</div>
+          <div style="font-weight:700;color:var(--warning);font-size:13px;">
+            Autorisation d'absence
+          </div>
+          <div style="font-size:11px;color:var(--grey-400);margin-top:4px;">
+            Pour une absence ponctuelle à venir
+          </div>
+        </label>
+
+        <label class="doc-type-card {% if selected_type == 'work_contract' %}selected{% endif %}"
+               for="type_ctr">
+          <input type="radio" id="type_ctr" name="doc_type"
+                 value="work_contract"
+                 {% if selected_type == 'work_contract' %}checked{% endif %}
+                 onchange="switchType('work_contract')">
+          <div style="font-size:32px;margin-bottom:8px;">📝</div>
+          <div style="font-weight:700;color:var(--success);font-size:13px;">
+            Contrat de travail
+          </div>
+          <div style="font-size:11px;color:var(--grey-400);margin-top:4px;">
+            Copie officielle de votre contrat
+          </div>
+        </label>
+
+      </div>
+    </div>
+
+    {# ── 2. Champs spécifiques selon type ── #}
+
+    {# Autorisation d'absence #}
+    <div id="fields_absence_auth"
+         class="card extra-fields {% if selected_type == 'absence_auth' %}visible{% endif %}"
+         style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--warning-light);">
+          <span style="font-size:18px;">📅</span>
+        </div>
+        <div>
+          <div class="section-head-title">Détails de l'absence</div>
+          <div class="section-head-sub">Indiquez les dates et le motif de votre absence</div>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>Date de début *</label>
+          <input type="date" name="absence_start"
+                 value="{{ data.absence_start|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label>Date de fin *</label>
+          <input type="date" name="absence_end"
+                 value="{{ data.absence_end|default:'' }}">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Motif de l'absence *</label>
+        <textarea name="absence_reason" rows="3"
+                  placeholder="Expliquez le motif de votre absence...">{{ data.absence_reason|default:'' }}</textarea>
+      </div>
+    </div>
+
+    {# Contrat de travail #}
+    <div id="fields_work_contract"
+         class="card extra-fields {% if selected_type == 'work_contract' %}visible{% endif %}"
+         style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--success-light);">
+          <span style="font-size:18px;">📝</span>
+        </div>
+        <div>
+          <div class="section-head-title">Informations contrat</div>
+          <div class="section-head-sub">Précisez les détails si nécessaire (optionnel)</div>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>Date de début souhaitée</label>
+          <input type="date" name="contract_start"
+                 value="{{ data.contract_start|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label>Date de fin (si CDD)</label>
+          <input type="date" name="contract_end"
+                 value="{{ data.contract_end|default:'' }}">
+        </div>
+      </div>
+    </div>
+
+    {# ── 3. Motif général ── #}
+    <div class="card" style="margin-bottom:28px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--grey-100);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--grey-500)" stroke-width="2">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Motif / Usage du document</div>
+          <div class="section-head-sub">Indiquez à quoi ce document vous servira</div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Motif <span style="font-weight:400;color:var(--grey-400);">(optionnel)</span></label>
+        <textarea name="reason" rows="3"
+                  placeholder="Ex : Ouverture d'un compte bancaire, dossier de prêt immobilier, démarche administrative...">{{ data.reason|default:'' }}</textarea>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <a href="{% url 'web:my-documents' %}" class="btn btn-outline">Annuler</a>
+      <button type="submit" class="btn btn-primary" id="submit-btn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+        Soumettre la demande
+      </button>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const allExtras = ['absence_auth', 'work_contract'];
+
+function switchType(type) {
+  // Mettre à jour les cards
+  document.querySelectorAll('.doc-type-card').forEach(card => {
+    card.classList.remove('selected');
+  });
+  const radio = document.querySelector(`input[value="${type}"]`);
+  if (radio) radio.closest('.doc-type-card').classList.add('selected');
+
+  // Afficher/masquer les champs spécifiques
+  allExtras.forEach(t => {
+    const el = document.getElementById('fields_' + t);
+    if (el) {
+      el.classList.toggle('visible', t === type);
+    }
+  });
+
+  // Activer le bouton soumettre
+  document.getElementById('submit-btn').disabled = false;
+}
+
+// Init selon sélection initiale
+const selected = document.querySelector('input[name=doc_type]:checked');
+if (selected) {
+  switchType(selected.value);
+} else {
+  // Activer le bouton au premier clic sur une carte
+  document.querySelectorAll('.doc-type-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.getElementById('submit-btn').disabled = false;
+    });
+  });
+}
+</script>
+{% endblock %}

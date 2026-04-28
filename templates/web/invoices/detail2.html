@@ -1,0 +1,486 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ invoice.reference }} — Comitas e-Health{% endblock %}
+{% block page_title %}
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;">
+    <a href="{% url 'web:invoices' %}"
+       style="color:var(--grey-400);text-decoration:none;font-weight:500;">Factures</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+         stroke="var(--grey-300)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    <span style="color:var(--grey-900);font-weight:800;">{{ invoice.reference }}</span>
+  </div>
+{% endblock %}
+
+{% block topbar_actions %}
+  <button onclick="window.print()" class="btn btn-outline btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="6 9 6 2 18 2 18 9"/>
+      <path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
+      <rect x="6" y="14" width="12" height="8"/>
+    </svg>
+    Imprimer
+  </button>
+  {% if invoice.status == 'pending' %}
+    <button onclick="openPayModal()" class="btn btn-primary btn-sm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+        <line x1="1" y1="10" x2="23" y2="10"/>
+      </svg>
+      Enregistrer le paiement
+    </button>
+  {% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .total-row {
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 0;font-size:13px;color:var(--grey-600);
+  }
+  .total-row.grand {
+    padding:12px 0 0;margin-top:8px;
+    border-top:2px solid var(--grey-200);
+    font-size:18px;font-weight:800;color:var(--grey-900);
+  }
+  .modal-overlay {
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+    z-index:9999;align-items:center;justify-content:center;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal-box {
+    background:white;border-radius:var(--radius-xl);
+    padding:28px;max-width:440px;width:90%;
+    box-shadow:var(--shadow-lg);
+  }
+  @media print {
+    .sidebar,.topbar,.topbar-actions,button,.modal-overlay,
+    .no-print { display:none !important; }
+    .main { margin-left:0 !important; }
+    .page-content { padding:0 !important; }
+    body { font-size:12pt; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── En-tête facture ── #}
+<div style="background:linear-gradient(135deg,var(--blue) 0%,var(--blue-dark) 100%);
+            border-radius:var(--radius-xl);padding:28px;margin-bottom:24px;
+            box-shadow:var(--shadow-blue);">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;
+              flex-wrap:wrap;gap:20px;">
+    <div>
+      <div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:700;
+                  text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px;">
+        Facture médicale
+      </div>
+      <div style="font-size:26px;font-weight:800;color:white;letter-spacing:-.02em;">
+        {{ invoice.reference }}
+      </div>
+      <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:6px;">
+        Émise le {{ invoice.created_at|date:"d F Y" }}
+        {% if invoice.due_date %}
+          · Échéance : <strong style="color:rgba(255,255,255,.8);">{{ invoice.due_date|date:"d F Y" }}</strong>
+        {% endif %}
+      </div>
+      {% if invoice.paid_at %}
+        <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:4px;">
+          Payée le {{ invoice.paid_at|date:"d/m/Y à H:i" }}
+          {% if invoice.payment_method %} · {{ invoice.get_payment_method_display }}{% endif %}
+        </div>
+      {% endif %}
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:36px;font-weight:800;color:white;letter-spacing:-.02em;">
+        {{ invoice.total|floatformat:0 }}
+        <span style="font-size:16px;color:rgba(255,255,255,.5);">FCFA</span>
+      </div>
+      <div style="margin-top:10px;">
+        {% if invoice.status == 'paid' %}
+          <span style="background:rgba(29,158,117,.3);color:#7DFFD4;
+                       padding:7px 16px;border-radius:20px;font-size:13px;font-weight:700;">
+            ✓ Payée
+          </span>
+        {% elif invoice.status == 'pending' %}
+          <span style="background:rgba(186,117,23,.3);color:#FFD87A;
+                       padding:7px 16px;border-radius:20px;font-size:13px;font-weight:700;">
+            ⏳ En attente
+          </span>
+        {% elif invoice.status == 'cancelled' %}
+          <span style="background:rgba(163,45,45,.3);color:#FFB3B3;
+                       padding:7px 16px;border-radius:20px;font-size:13px;font-weight:700;">
+            ✕ Annulée
+          </span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="align-items:start;margin-bottom:24px;">
+
+  {# ── Colonne gauche : parties + lignes ── #}
+  <div>
+
+    {# Émetteur / Destinataire #}
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--grey-400);
+                    text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">
+          Émetteur
+        </div>
+        {% with config=invoice.consultation.appointment.pricing_config|default:None %}
+        <div style="font-weight:700;color:var(--grey-900);margin-bottom:4px;">
+          Comitas e-Health
+        </div>
+        <div style="font-size:12px;color:var(--grey-400);">Plateforme de télémédecine</div>
+        <div style="font-size:12px;color:var(--grey-400);">Abidjan, Côte d'Ivoire</div>
+        {% endwith %}
+      </div>
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--grey-400);
+                    text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">
+          Facturé à
+        </div>
+        <a href="{% url 'web:patient-detail' invoice.patient.pk %}"
+           style="font-weight:700;color:var(--blue);text-decoration:none;
+                  font-size:15px;display:block;margin-bottom:4px;">
+          {{ invoice.patient.full_name }}
+        </a>
+        <div style="font-size:12px;color:var(--grey-400);">{{ invoice.patient.reference }}</div>
+        <div style="font-size:12px;color:var(--grey-400);">{{ invoice.patient.phone }}</div>
+      </div>
+    </div>
+
+    {# Lignes de facturation #}
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px;">
+      <div style="padding:14px 20px;background:var(--blue-light);
+                  border-bottom:1px solid var(--grey-200);">
+        <div style="font-size:13px;font-weight:700;color:var(--blue);">
+          Détail des prestations
+        </div>
+      </div>
+      <div class="table-wrap" style="border:none;border-radius:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Prestation</th>
+              <th style="text-align:center;width:80px;">Qté</th>
+              <th style="text-align:right;width:130px;">Prix unitaire</th>
+              <th style="text-align:right;width:130px;">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in invoice.items.all %}
+            <tr>
+              <td style="font-weight:500;color:var(--grey-900);">{{ item.description }}</td>
+              <td style="text-align:center;color:var(--grey-500);">{{ item.quantity }}</td>
+              <td style="text-align:right;color:var(--grey-700);">
+                {{ item.unit_price|floatformat:0 }} FCFA
+              </td>
+              <td style="text-align:right;font-weight:700;color:var(--grey-900);">
+                {{ item.total|floatformat:0 }} FCFA
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {# Totaux #}
+      <div style="padding:16px 20px;border-top:1px solid var(--grey-200);
+                  background:var(--grey-50);">
+        <div style="display:flex;justify-content:flex-end;">
+          <div style="width:280px;">
+            <div class="total-row">
+              <span>Sous-total HT</span>
+              <span>{{ invoice.subtotal|floatformat:0 }} FCFA</span>
+            </div>
+            <div class="total-row">
+              <span>TVA ({{ invoice.tax_rate }}%)</span>
+              <span>{{ invoice.tax_amount|floatformat:0 }} FCFA</span>
+            </div>
+            {% if invoice.discount > 0 %}
+            <div class="total-row" style="color:var(--success);">
+              <span>Remise</span>
+              <span>- {{ invoice.discount|floatformat:0 }} FCFA</span>
+            </div>
+            {% endif %}
+            <div class="total-row grand">
+              <span>Total TTC</span>
+              <span style="color:var(--blue);">{{ invoice.total|floatformat:0 }} FCFA</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if invoice.notes %}
+    <div class="card">
+      <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                  text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">
+        Notes
+      </div>
+      <div style="font-size:13px;color:var(--grey-600);">{{ invoice.notes }}</div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  {# ── Colonne droite : comptabilité + actions ── #}
+  <div>
+
+    {# ── Statut comptable ── #}
+    {% if invoice.status == 'paid' %}
+      {% if accounting_entries %}
+        <div class="card" style="margin-bottom:16px;background:var(--success-light);
+                                  border-color:rgba(29,158,117,.2);">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div style="width:36px;height:36px;background:var(--success);border-radius:10px;
+                        display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                   stroke="white" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:var(--success);">
+                Comptabilisée ✓
+              </div>
+              <div style="font-size:11px;color:var(--success);">
+                {{ accounting_entries|length }} écriture{{ accounting_entries|length|pluralize }} générée{{ accounting_entries|length|pluralize }}
+              </div>
+            </div>
+          </div>
+
+          {% for entry in accounting_entries %}
+          <div style="background:rgba(29,158,117,.1);border-radius:var(--radius-sm);
+                      padding:10px 12px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+              <code style="font-size:12px;color:var(--success);font-weight:700;">
+                {{ entry.entry_number }}
+              </code>
+              <span style="font-size:11px;color:var(--success);">{{ entry.entry_date|date:"d/m/Y" }}</span>
+            </div>
+            <div style="font-size:11px;color:var(--success);">
+              {{ entry.journal.code }} – {{ entry.journal.name }}
+            </div>
+            <div style="display:flex;gap:16px;margin-top:6px;font-size:11px;color:var(--success);">
+              <span>Débit : <strong>{{ entry.total_debit|floatformat:0 }}</strong> FCFA</span>
+              <span>Crédit : <strong>{{ entry.total_credit|floatformat:0 }}</strong> FCFA</span>
+              {% if entry.is_balanced %}
+                <span style="color:#085041;">⚖ Équilibré</span>
+              {% else %}
+                <span style="color:var(--red);">⚠ Déséquilibré</span>
+              {% endif %}
+            </div>
+            <a href="{% url 'web:accounting-entry-detail' entry.pk %}"
+               style="display:block;margin-top:8px;font-size:11px;color:var(--success);
+                      font-weight:600;text-decoration:none;">
+              Voir l'écriture complète →
+            </a>
+          </div>
+          {% endfor %}
+        </div>
+
+      {% else %}
+        {# Payée mais non comptabilisée #}
+        <div class="card" style="margin-bottom:16px;background:var(--red-light);
+                                  border-color:rgba(163,45,45,.2);">
+          <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px;">
+            ⚠ Non comptabilisée
+          </div>
+          <div style="font-size:12px;color:var(--grey-600);margin-bottom:14px;line-height:1.6;">
+            La facture est payée mais aucune écriture comptable n'a été générée automatiquement.
+            Vérifiez :
+            <ul style="margin:8px 0 0 16px;display:flex;flex-direction:column;gap:3px;">
+              <li>Un journal de vente actif (type "sale")</li>
+              <li>Les comptes 411, 701, 443 dans le plan comptable</li>
+              <li>Une période comptable ouverte couvrant le {{ invoice.paid_at|date:"d/m/Y" }}</li>
+            </ul>
+          </div>
+          <form method="post">
+            {% csrf_token %}
+            <button type="submit" name="action" value="post_accounting"
+                    class="btn btn-danger btn-sm" style="width:100%;justify-content:center;">
+              Comptabiliser maintenant
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+    {% elif invoice.status == 'pending' %}
+      <div class="card" style="margin-bottom:16px;background:var(--blue-xlight);
+                                border-color:var(--blue-light);">
+        <div style="font-size:13px;font-weight:700;color:var(--blue);margin-bottom:6px;">
+          En attente de paiement
+        </div>
+        <div style="font-size:12px;color:var(--grey-500);line-height:1.6;">
+          L'écriture comptable sera générée automatiquement
+          dès l'enregistrement du paiement.
+        </div>
+        <div style="margin-top:12px;padding:10px;background:white;border-radius:8px;
+                    font-size:11px;color:var(--grey-500);">
+          <strong style="color:var(--blue);">Schéma prévu :</strong><br>
+          Débit 411 Clients ← {{ invoice.total|floatformat:0 }} FCFA TTC<br>
+          Crédit 701 Prestations ← {{ invoice.subtotal|floatformat:0 }} FCFA HT<br>
+          Crédit 443 TVA collectée ← {{ invoice.tax_amount|floatformat:0 }} FCFA
+        </div>
+      </div>
+    {% endif %}
+
+    {# ── Schéma comptable (aperçu) ── #}
+    {% if invoice.status == 'pending' or accounting_entries %}
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-size:13px;font-weight:700;color:var(--grey-900);margin-bottom:14px;">
+        Lignes d'écriture
+        {% if accounting_entries %}(générées){% else %}(aperçu){% endif %}
+      </div>
+
+      {% if accounting_entries %}
+        {% for entry in accounting_entries %}
+        <div style="margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                      text-transform:uppercase;margin-bottom:6px;">
+            {{ entry.journal.code }} — {{ entry.description }}
+          </div>
+          {% for line in entry.lines.all %}
+          <div style="display:grid;grid-template-columns:80px 1fr 90px 90px;gap:8px;
+                      align-items:center;padding:6px 8px;border-radius:6px;
+                      background:{% if forloop.counter == 1 %}var(--blue-xlight){% else %}var(--grey-50){% endif %};
+                      margin-bottom:3px;font-size:12px;">
+            <code style="color:var(--blue);font-weight:700;">{{ line.account.number }}</code>
+            <span style="color:var(--grey-700);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              {{ line.account.name }}
+            </span>
+            <span style="text-align:right;font-weight:{% if line.debit > 0 %}700{% else %}400{% endif %};
+                         color:{% if line.debit > 0 %}var(--grey-900){% else %}var(--grey-300){% endif %};">
+              {% if line.debit > 0 %}{{ line.debit|floatformat:0 }}{% else %}—{% endif %}
+            </span>
+            <span style="text-align:right;font-weight:{% if line.credit > 0 %}700{% else %}400{% endif %};
+                         color:{% if line.credit > 0 %}var(--grey-900){% else %}var(--grey-300){% endif %};">
+              {% if line.credit > 0 %}{{ line.credit|floatformat:0 }}{% else %}—{% endif %}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      {% else %}
+        {# Aperçu théorique #}
+        {% for row in accounting_preview %}
+        <div style="display:grid;grid-template-columns:80px 1fr 90px 90px;gap:8px;
+                    align-items:center;padding:6px 8px;border-radius:6px;
+                    background:{% if row.side == 'debit' %}var(--blue-xlight){% else %}var(--grey-50){% endif %};
+                    margin-bottom:3px;font-size:12px;">
+          <code style="color:var(--blue);font-weight:700;">{{ row.num }}</code>
+          <span style="color:var(--grey-700);">{{ row.name }}</span>
+          <span style="text-align:right;font-weight:{% if row.side == 'debit' %}700{% else %}400{% endif %};
+                       color:{% if row.side == 'debit' %}var(--grey-900){% else %}var(--grey-300){% endif %};">
+            {% if row.side == 'debit' %}{{ row.amount|floatformat:0 }}{% else %}—{% endif %}
+          </span>
+          <span style="text-align:right;font-weight:{% if row.side == 'credit' %}700{% else %}400{% endif %};
+                       color:{% if row.side == 'credit' %}var(--grey-900){% else %}var(--grey-300){% endif %};">
+            {% if row.side == 'credit' %}{{ row.amount|floatformat:0 }}{% else %}—{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      <div style="display:grid;grid-template-columns:80px 1fr 90px 90px;gap:8px;
+                  padding:8px 8px 0;margin-top:8px;border-top:1px solid var(--grey-200);
+                  font-size:11px;font-weight:700;color:var(--grey-400);">
+        <span></span><span>TOTAL</span>
+        <span style="text-align:right;color:var(--grey-900);">{{ invoice.total|floatformat:0 }}</span>
+        <span style="text-align:right;color:var(--grey-900);">{{ invoice.total|floatformat:0 }}</span>
+      </div>
+    </div>
+    {% endif %}
+
+    {# ── Consultation liée ── #}
+    {% if invoice.consultation %}
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;color:var(--grey-900);margin-bottom:12px;">
+        Consultation liée
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:36px;height:36px;background:var(--blue-light);border-radius:10px;
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+               stroke="var(--blue)" stroke-width="2">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-weight:600;color:var(--blue);font-size:13px;">
+            {{ invoice.consultation.reference }}
+          </div>
+          <div style="font-size:11px;color:var(--grey-400);">
+            {{ invoice.consultation.consulted_at|date:"d/m/Y" }}
+            {% if invoice.consultation.doctor %}
+              · Dr. {{ invoice.consultation.doctor.full_name }}
+            {% endif %}
+          </div>
+        </div>
+        <a href="{% url 'web:consultation-detail' invoice.consultation.pk %}"
+           class="btn btn-ghost btn-xs" style="margin-left:auto;">→</a>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{# ── Modal paiement ── #}
+<div class="modal-overlay" id="pay-modal">
+  <div class="modal-box">
+    <div style="font-size:18px;font-weight:800;color:var(--grey-900);margin-bottom:6px;">
+      Enregistrer le paiement
+    </div>
+    <div style="font-size:13px;color:var(--grey-400);margin-bottom:20px;">
+      Facture {{ invoice.reference }} — {{ invoice.total|floatformat:0 }} FCFA TTC
+    </div>
+
+    <form method="post" id="pay-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="mark_paid">
+
+      <div class="form-group">
+        <label>Mode de paiement *</label>
+        <select name="payment_method" required>
+          <option value="mobile_money">📱 Mobile Money (Orange / MTN)</option>
+          <option value="wave">🌊 Wave</option>
+          <option value="cash">💵 Espèces</option>
+          <option value="bank_transfer">🏦 Virement bancaire</option>
+          <option value="card">💳 Carte bancaire</option>
+        </select>
+      </div>
+
+      <div style="background:var(--blue-xlight);border-radius:var(--radius-sm);
+                  padding:12px 14px;margin-bottom:20px;font-size:12px;color:var(--blue);">
+        <strong>ℹ Info :</strong> L'écriture comptable sera générée automatiquement
+        (Débit 411 / Crédit 701 + 443 + écriture d'encaissement).
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button type="button" onclick="closePayModal()"
+                class="btn btn-outline" style="flex:1;">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="flex:2;">
+          ✓ Confirmer le paiement — {{ invoice.total|floatformat:0 }} FCFA
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openPayModal()  { document.getElementById('pay-modal').classList.add('open'); }
+function closePayModal() { document.getElementById('pay-modal').classList.remove('open'); }
+
+// Fermer si clic en dehors
+document.getElementById('pay-modal').addEventListener('click', function(e) {
+  if (e.target === this) closePayModal();
+});
+</script>
+{% endblock %}

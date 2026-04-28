@@ -1,0 +1,141 @@
+{% extends 'web/base.html' %}
+{% block title %}Ordonnances — Comitas e-Health{% endblock %}
+{% block page_title %}Ordonnances{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:prescription-create' %}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         style="width:14px;height:14px;">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+    Nouvelle ordonnance
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Ordonnances</div>
+    <div class="page-header-sub">{{ total }} ordonnance{{ total|pluralize }}</div>
+  </div>
+</div>
+
+{# ── Filtres ── #}
+<form method="get" style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+  <input type="text" name="q" value="{{ q|default:'' }}"
+         placeholder="Rechercher..." class="form-input"
+         style="max-width:260px;padding:8px 14px;">
+  <button type="submit" class="btn btn-outline btn-sm">Rechercher</button>
+  {% if q %}<a href="{% url 'web:prescriptions' %}" class="btn btn-ghost btn-sm">✕ Effacer</a>{% endif %}
+</form>
+
+{% if prescriptions %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Patient</th>
+          <th>Médecin</th>
+          <th>Date</th>
+          <th>Valide jusqu'au</th>
+          <th>Médicaments</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in prescriptions %}
+        <tr>
+          <td>
+            <code style="font-size:11px;color:var(--blue);background:var(--blue-light);
+                         padding:2px 7px;border-radius:4px;font-weight:700;">
+              {{ p.reference }}
+            </code>
+          </td>
+          <td>
+            <div style="font-weight:600;font-size:13px;">
+              {{ p.consultation.patient.full_name }}
+            </div>
+            <div style="font-size:11px;color:var(--grey-400);">
+              {{ p.consultation.patient.reference }}
+            </div>
+          </td>
+          <td style="font-size:13px;">
+            {% if p.doctor %}Dr. {{ p.doctor.get_full_name }}{% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--grey-500);">
+            {{ p.created_at|date:"d/m/Y" }}
+          </td>
+          <td style="font-size:12px;">
+            {% if p.valid_until %}
+              {% if p.valid_until >= today %}
+                <span style="color:var(--success);font-weight:600;">
+                  {{ p.valid_until|date:"d/m/Y" }}
+                </span>
+              {% else %}
+                <span style="color:var(--red);">Expirée</span>
+              {% endif %}
+            {% else %}
+              <span style="color:var(--grey-400);">—</span>
+            {% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--grey-600);">
+            {% for item in p.items.all|slice:":2" %}
+              {{ item.medication }}{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+            {% if p.items.count > 2 %}
+              <span style="color:var(--grey-400);">+{{ p.items.count|add:"-2" }} autre(s)</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'web:prescription-detail' p.pk %}"
+               class="btn btn-ghost btn-xs">Voir →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# Pagination #}
+{% if is_paginated %}
+<div style="display:flex;justify-content:center;gap:8px;margin-top:20px;">
+  {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}"
+       class="btn btn-outline btn-sm">←</a>
+  {% endif %}
+  <span style="padding:8px 14px;font-size:13px;color:var(--grey-500);">
+    Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+  </span>
+  {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}"
+       class="btn btn-outline btn-sm">→</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card">
+  <div class="empty-state" style="padding:48px;">
+    <div class="empty-state-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+      </svg>
+    </div>
+    <div class="empty-state-title">Aucune ordonnance</div>
+    <div class="empty-state-sub">
+      <a href="{% url 'web:prescription-create' %}" class="btn btn-primary btn-sm"
+         style="margin-top:12px;">
+        + Créer une ordonnance
+      </a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'web/base.html' %}
+{% block title %}Plan comptable — Comitas{% endblock %}
+{% block page_title %}Plan comptable{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Plan comptable</div>
+    <div class="page-header-sub">Liste des comptes comptables configurés.</div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px 20px;margin-bottom:20px;">
+  <form method="get" class="filter-bar" style="margin-bottom:0;gap:10px;display:flex;flex-wrap:wrap;">
+    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Numéro ou nom du compte" style="min-width:260px;">
+    <select name="account_type">
+      <option value="">Tous types</option>
+      {% for value, label in account_types %}
+        <option value="{{ value }}" {% if request.GET.account_type == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="is_active">
+      <option value="">Tous</option>
+      <option value="true" {% if request.GET.is_active == 'true' %}selected{% endif %}>Actifs</option>
+      <option value="false" {% if request.GET.is_active == 'false' %}selected{% endif %}>Inactifs</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+  </form>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Numéro</th>
+          <th>Compte</th>
+          <th>Type</th>
+          <th>Parent</th>
+          <th>Auxiliaire</th>
+          <th>Tiers</th>
+          <th>Actif</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for account in accounts %}
+        <tr>
+          <td><strong>{{ account.number }}</strong></td>
+          <td>{{ account.name }}</td>
+          <td>{{ account.get_account_type_display }}</td>
+          <td>{{ account.parent|default:"—" }}</td>
+          <td>{% if account.allows_auxiliary %}<span class="badge badge-blue">Oui</span>{% else %}—{% endif %}</td>
+          <td>{% if account.allows_third_party %}<span class="badge badge-blue">Oui</span>{% else %}—{% endif %}</td>
+          <td>{% if account.is_active %}<span class="badge badge-green">Oui</span>{% else %}<span class="badge badge-grey">Non</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><div class="empty-state-title">Aucun compte</div></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

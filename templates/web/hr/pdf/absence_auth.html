@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Autorisation d'absence — {{ doc.reference }}</title>
+  {% include 'web/hr/pdf/_base_style.html' %}
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <div class="company-name">{{ company.name }}</div>
+      <div class="company-sub">{{ company.address }}</div>
+      {% if company.phone %}<div class="company-sub">Tél : {{ company.phone }}</div>{% endif %}
+      {% if company.rccm %}<div class="company-sub">RCCM : {{ company.rccm }}</div>{% endif %}
+      {% if company.tax_id %}<div class="company-sub">NIF : {{ company.tax_id }}</div>{% endif %}
+    </div>
+    <div class="doc-ref">
+      <strong>{{ doc.reference }}</strong><br>
+      Abidjan, le {{ today|date:"d F Y" }}<br><br>
+      <span style="font-size:8pt;">Générée le {{ doc.generated_at|date:"d/m/Y à H:i" }}</span>
+    </div>
+  </div>
+
+  <div class="doc-title">
+    <h1>Autorisation d'absence</h1>
+    <div class="underline"></div>
+  </div>
+
+  <p class="body-text">
+    La Direction Générale de <span class="highlight">{{ company.name }}</span>
+    autorise par la présente :
+  </p>
+
+  <div class="info-box">
+    <div class="info-row">
+      <span class="info-label">Nom et prénoms</span>
+      <span class="info-value">{{ doc.employee.full_name|upper }}</span>
+    </div>
+    {% if staff %}
+    <div class="info-row">
+      <span class="info-label">Matricule</span>
+      <span class="info-value">{{ staff.employee_id }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Poste</span>
+      <span class="info-value">{{ staff.job_title|default:"—" }}</span>
+    </div>
+    {% if staff.department %}
+    <div class="info-row">
+      <span class="info-label">Département</span>
+      <span class="info-value">{{ staff.department }}</span>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% if doc.absence_start %}
+    <div class="info-row">
+      <span class="info-label">Absence du</span>
+      <span class="info-value" style="color:#185FA5;font-weight:700;">
+        {{ doc.absence_start|date:"d F Y" }}
+      </span>
+    </div>
+    {% endif %}
+    {% if doc.absence_end %}
+    <div class="info-row">
+      <span class="info-label">Au</span>
+      <span class="info-value" style="color:#185FA5;font-weight:700;">
+        {{ doc.absence_end|date:"d F Y" }}
+      </span>
+    </div>
+    {% endif %}
+    {% if doc.absence_duration %}
+    <div class="info-row">
+      <span class="info-label">Durée</span>
+      <span class="info-value">
+        <strong>{{ doc.absence_duration }} jour{{ doc.absence_duration|pluralize }}</strong>
+      </span>
+    </div>
+    {% endif %}
+    {% if doc.absence_reason %}
+    <div class="info-row">
+      <span class="info-label">Motif</span>
+      <span class="info-value">{{ doc.absence_reason }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <p class="body-text">
+    à s'absenter de son poste de travail pour la période indiquée ci-dessus.
+    {% if doc.absence_reason %}
+      Cette autorisation est accordée pour le motif suivant :
+      <span class="highlight">{{ doc.absence_reason }}</span>.
+    {% endif %}
+  </p>
+
+  <p class="body-text">
+    L'intéressé(e) est tenu(e) de reprendre son poste à l'issue de la période d'absence
+    autorisée.
+    {% if doc.absence_end %}
+      La reprise de service est attendue le
+      <span class="highlight">{{ doc.absence_end|date:"d F Y" }}</span>.
+    {% endif %}
+  </p>
+
+  {% if doc.review_note %}
+  <div style="background:#FAEEDA;border-left:4px solid #BA7517;
+              padding:10px 14px;margin:14px 0;border-radius:0 6px 6px 0;font-size:10pt;">
+    <strong>Note de la direction :</strong> {{ doc.review_note }}
+  </div>
+  {% endif %}
+
+  <hr class="divider">
+
+  <!-- Deux signatures : agent + direction -->
+  <div style="display:flex;justify-content:space-between;margin-top:32px;">
+    <div class="signature-block">
+      <div class="signature-line"></div>
+      <div class="signature-label">L'employé(e)</div>
+      <div class="signature-name">{{ doc.employee.full_name }}</div>
+    </div>
+    <div class="stamp-area">Cachet &<br>Signature</div>
+    <div class="signature-block">
+      <div class="signature-line"></div>
+      <div class="signature-label">La Direction Générale</div>
+      <div class="signature-name">{{ company.name }}</div>
+    </div>
+  </div>
+
+  <p class="page-number">
+    Document généré électroniquement — {{ doc.reference }} — {{ company.name }}
+  </p>
+
+</body>
+</html>

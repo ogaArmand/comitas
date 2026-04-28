@@ -1,0 +1,322 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ doc.reference }} — Document RH{% endblock %}
+{% block page_title %}
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;">
+    <a href="{% url 'web:hr-doc-list' %}"
+       style="color:var(--grey-400);text-decoration:none;font-weight:500;">Documents RH</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+         stroke="var(--grey-300)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    <span style="color:var(--grey-900);font-weight:800;">{{ doc.reference }}</span>
+  </div>
+{% endblock %}
+
+{% block topbar_actions %}
+  {% if doc.is_available %}
+    <a href="{% url 'web:hr-doc-download' doc.pk %}" class="btn btn-primary btn-sm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Télécharger le PDF
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+
+{# ── Hero ── #}
+<div style="background:linear-gradient(135deg,var(--blue) 0%,var(--blue-dark) 100%);
+            border-radius:var(--radius-xl);padding:24px 28px;margin-bottom:24px;
+            box-shadow:var(--shadow-blue);">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div style="font-size:40px;">{{ doc.doc_type_icon }}</div>
+      <div>
+        <div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:700;
+                    text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;">
+          Document RH
+        </div>
+        <div style="font-size:20px;font-weight:800;color:#fff;">{{ doc.get_doc_type_display }}</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:4px;">
+          {{ doc.reference }} · Demandé le {{ doc.created_at|date:"d F Y à H:i" }}
+        </div>
+      </div>
+    </div>
+    <div>
+      {% if doc.status == 'pending' %}
+        <span style="background:rgba(186,117,23,.3);color:#FFD87A;
+                     padding:8px 18px;border-radius:20px;font-size:13px;font-weight:700;">
+          ⏳ En attente de traitement
+        </span>
+      {% elif doc.status == 'approved' %}
+        <span style="background:rgba(24,95,165,.3);color:#7FC3FF;
+                     padding:8px 18px;border-radius:20px;font-size:13px;font-weight:700;">
+          ✓ Approuvée — Générer le PDF
+        </span>
+      {% elif doc.status == 'generated' %}
+        <span style="background:rgba(29,158,117,.3);color:#7DFFD4;
+                     padding:8px 18px;border-radius:20px;font-size:13px;font-weight:700;">
+          📄 PDF disponible
+        </span>
+      {% elif doc.status == 'rejected' %}
+        <span style="background:rgba(163,45,45,.3);color:#FFB3B3;
+                     padding:8px 18px;border-radius:20px;font-size:13px;font-weight:700;">
+          ✕ Refusée
+        </span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+
+  {# ── Détails de la demande ── #}
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div style="font-size:14px;font-weight:800;color:var(--grey-900);
+                  margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--grey-200);">
+        Informations de la demande
+      </div>
+
+      {# Employé #}
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;
+                  padding-bottom:18px;border-bottom:1px solid var(--grey-100);">
+        <div class="avatar">
+          {{ doc.employee.first_name|first|upper }}{{ doc.employee.last_name|first|upper }}
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:15px;color:var(--grey-900);">
+            {{ doc.employee.full_name }}
+          </div>
+          <div style="font-size:12px;color:var(--grey-400);">
+            {{ doc.employee.email }} · {{ doc.employee.get_role_display }}
+          </div>
+          {% if doc.employee.staff_profile %}
+            <div style="font-size:11px;color:var(--blue);margin-top:2px;">
+              {{ doc.employee.staff_profile.employee_id }}
+              · {{ doc.employee.staff_profile.job_title|default:"—" }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Détails selon type #}
+      {% if doc.doc_type == 'absence_auth' %}
+        {% if doc.absence_start %}
+        <div style="margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                      text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">
+            Période d'absence
+          </div>
+          <div style="font-size:14px;font-weight:700;color:var(--grey-900);">
+            {{ doc.absence_start|date:"d F Y" }} → {{ doc.absence_end|date:"d F Y" }}
+          </div>
+          <div style="font-size:12px;color:var(--grey-400);">
+            Durée : {{ doc.absence_duration }} jour{{ doc.absence_duration|pluralize }}
+          </div>
+        </div>
+        {% endif %}
+        {% if doc.absence_reason %}
+        <div style="margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                      text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">
+            Motif de l'absence
+          </div>
+          <div style="font-size:13px;color:var(--grey-700);">{{ doc.absence_reason }}</div>
+        </div>
+        {% endif %}
+      {% endif %}
+
+      {% if doc.reason %}
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                    text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">
+          Usage du document
+        </div>
+        <div style="font-size:13px;color:var(--grey-700);">{{ doc.reason }}</div>
+      </div>
+      {% endif %}
+
+      {% if doc.reviewed_by %}
+      <div style="padding-top:14px;border-top:1px solid var(--grey-100);
+                  font-size:12px;color:var(--grey-400);">
+        Traité par <strong style="color:var(--grey-700);">{{ doc.reviewed_by.full_name }}</strong>
+        le {{ doc.reviewed_at|date:"d/m/Y à H:i" }}
+      </div>
+      {% endif %}
+
+      {% if doc.review_note %}
+      <div style="margin-top:12px;padding:10px 14px;
+                  background:{% if doc.status == 'rejected' %}var(--red-light){% else %}var(--blue-light){% endif %};
+                  border-radius:var(--radius-sm);font-size:12px;">
+        <strong>Note :</strong> {{ doc.review_note }}
+      </div>
+      {% endif %}
+    </div>
+
+    {# PDF disponible #}
+    {% if doc.is_available %}
+    <div class="card" style="background:var(--success-light);border-color:rgba(29,158,117,.2);">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="width:44px;height:44px;background:var(--success);border-radius:12px;
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+               stroke="white" stroke-width="2">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:700;color:var(--success);">
+            PDF généré avec succès
+          </div>
+          <div style="font-size:11px;color:var(--success);">
+            Généré le {{ doc.generated_at|date:"d/m/Y à H:i" }}
+          </div>
+        </div>
+        <a href="{% url 'web:hr-doc-download' doc.pk %}"
+           class="btn btn-primary btn-sm">
+          Télécharger
+        </a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ── Actions admin ── #}
+  <div>
+
+    {# Approuver / Refuser #}
+    {% if doc.status == 'pending' %}
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-size:14px;font-weight:800;color:var(--grey-900);
+                  margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--grey-200);">
+        Traiter la demande
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group" style="margin-bottom:16px;">
+          <label>Note (optionnelle)</label>
+          <textarea name="note" rows="3"
+                    placeholder="Ajoutez un commentaire pour l'employé..."></textarea>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button type="submit" name="action" value="approve"
+                  class="btn btn-primary" style="flex:1;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 style="width:15px;height:15px;">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Approuver
+          </button>
+          <button type="submit" name="action" value="reject"
+                  class="btn btn-danger" style="flex:1;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 style="width:15px;height:15px;">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            Refuser
+          </button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+
+    {# Générer PDF #}
+    {% if doc.status == 'approved' or doc.status == 'generated' %}
+    <div class="card" style="margin-bottom:16px;border-color:var(--blue);
+                              background:var(--blue-xlight);">
+      <div style="font-size:14px;font-weight:800;color:var(--blue);
+                  margin-bottom:12px;">
+        {% if doc.status == 'approved' %}Générer le PDF{% else %}Regénérer le PDF{% endif %}
+      </div>
+      <p style="font-size:12px;color:var(--grey-600);margin-bottom:16px;">
+        Le PDF sera généré automatiquement avec les informations de l'employé
+        et les données de l'entreprise.
+      </p>
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" name="action" value="generate"
+                class="btn btn-primary" style="width:100%;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          Générer le PDF WeasyPrint
+        </button>
+      </form>
+    </div>
+    {% endif %}
+
+    {# Info employé profil RH #}
+    {% if doc.employee.staff_profile %}
+    {% with s=doc.employee.staff_profile %}
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;color:var(--grey-900);
+                  margin-bottom:14px;">Profil RH de l'employé</div>
+      {% for label, val in forloop.parentloop.counter|dictsort %}{% endfor %}
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% if s.employee_id %}
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span style="color:var(--grey-400);">Matricule</span>
+          <code style="color:var(--blue);background:var(--blue-light);padding:1px 6px;border-radius:3px;">{{ s.employee_id }}</code>
+        </div>
+        {% endif %}
+        {% if s.job_title %}
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span style="color:var(--grey-400);">Poste</span>
+          <strong style="color:var(--grey-900);">{{ s.job_title }}</strong>
+        </div>
+        {% endif %}
+        {% if s.department %}
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span style="color:var(--grey-400);">Département</span>
+          <strong style="color:var(--grey-900);">{{ s.department }}</strong>
+        </div>
+        {% endif %}
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span style="color:var(--grey-400);">Contrat</span>
+          <span class="badge badge-blue">{{ s.get_contract_type_display }}</span>
+        </div>
+        {% if s.hire_date %}
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span style="color:var(--grey-400);">Depuis</span>
+          <strong style="color:var(--grey-900);">{{ s.hire_date|date:"d/m/Y" }}</strong>
+        </div>
+        {% endif %}
+        {% if s.national_id %}
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span style="color:var(--grey-400);">CNI</span>
+          <strong style="color:var(--grey-900);">{{ s.national_id }}</strong>
+        </div>
+        {% endif %}
+      </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--grey-200);">
+        <a href="{% url 'web:staff-detail' s.pk %}"
+           class="btn btn-outline btn-sm" style="width:100%;justify-content:center;">
+          Voir le profil complet →
+        </a>
+      </div>
+    </div>
+    {% endwith %}
+    {% else %}
+    <div class="card">
+      <div class="alert alert-warning" style="margin:0;">
+        ⚠ Cet employé n'a pas encore de profil RH complet.
+        Certaines informations pourraient manquer dans le PDF.
+        <a href="{% url 'web:staff-create' %}" style="color:var(--warning);font-weight:700;">
+          Créer le profil →
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,204 @@
+{% extends 'web/base.html' %}
+{% block title %}Dépenses — Comitas e-Health{% endblock %}
+{% block page_title %}Dépenses{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:expense-create' %}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Nouvelle dépense
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Dépenses</div>
+    <div class="page-header-sub">
+      Total filtré : <strong style="color:var(--red);">{{ total_filtered|floatformat:0 }} FCFA</strong>
+    </div>
+  </div>
+</div>
+
+{# ── Filtres ── #}
+<div class="card" style="margin-bottom:20px;padding:14px 20px;">
+  <form method="get">
+    <div class="filter-bar" style="margin-bottom:0;">
+      <div class="search-wrap" style="flex:1;min-width:220px;">
+        <span class="search-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+        </span>
+        <input type="text" name="q" value="{{ request.GET.q }}"
+               placeholder="Libellé, référence...">
+      </div>
+      <select name="status" style="width:160px;">
+        <option value="">Tous statuts</option>
+        <option value="draft"     {% if request.GET.status == 'draft'     %}selected{% endif %}>Brouillon</option>
+        <option value="validated" {% if request.GET.status == 'validated' %}selected{% endif %}>Validée</option>
+        <option value="paid"      {% if request.GET.status == 'paid'      %}selected{% endif %}>Payée</option>
+        <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>Annulée</option>
+      </select>
+      <select name="category" style="width:180px;">
+        <option value="">Toutes catégories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.pk }}"
+            {% if request.GET.category == cat.pk|stringformat:'s' %}selected{% endif %}>
+            {{ cat.icon }} {{ cat.name }}
+          </option>
+        {% endfor %}
+      </select>
+      <input type="month" name="month" value="{{ request.GET.month }}" style="width:160px;">
+      <button type="submit" class="btn btn-primary btn-sm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             style="width:13px;height:13px;">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+        Filtrer
+      </button>
+      {% if request.GET.q or request.GET.status or request.GET.category or request.GET.month %}
+        <a href="{% url 'web:expense-list' %}" class="btn btn-outline btn-sm">Réinitialiser</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+{# ── Tableau ── #}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Libellé</th>
+          <th>Catégorie</th>
+          <th>Montant</th>
+          <th>Mode paiement</th>
+          <th>Date</th>
+          <th>Créé par</th>
+          <th>Statut</th>
+          <th style="width:80px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exp in expenses %}
+        <tr style="cursor:pointer;"
+            onclick="window.location='{% url 'web:expense-detail' exp.pk %}'">
+          <td>
+            <code style="font-size:11px;color:var(--red);background:var(--red-light);
+                         padding:2px 7px;border-radius:4px;font-weight:700;">
+              {{ exp.reference }}
+            </code>
+          </td>
+          <td>
+            <div style="font-weight:700;color:var(--grey-900);">{{ exp.label }}</div>
+            {% if exp.description %}
+              <div style="font-size:11px;color:var(--grey-400);
+                          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;">
+                {{ exp.description }}
+              </div>
+            {% endif %}
+          </td>
+          <td>
+            {% if exp.category %}
+              <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;">
+                {{ exp.category.icon|default:"💰" }}
+                <span style="color:var(--grey-700);">{{ exp.category.name }}</span>
+              </span>
+            {% else %}
+              <span style="color:var(--grey-300);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <span style="font-weight:800;font-size:14px;color:var(--grey-900);">
+              {{ exp.amount|floatformat:0 }}
+            </span>
+            <span style="font-size:11px;color:var(--grey-400);"> FCFA</span>
+          </td>
+          <td style="font-size:12px;color:var(--grey-500);">
+            {{ exp.get_payment_method_display|default:"—" }}
+          </td>
+          <td>
+            <div style="font-size:13px;font-weight:600;color:var(--grey-900);">
+              {{ exp.expense_date|date:"d/m/Y" }}
+            </div>
+          </td>
+          <td style="font-size:12px;color:var(--grey-500);">
+            {{ exp.created_by.full_name|default:"—" }}
+          </td>
+          <td>
+            {% if exp.status == 'paid' %}
+              <span class="badge badge-green">Payée</span>
+            {% elif exp.status == 'validated' %}
+              <span class="badge badge-blue">Validée</span>
+            {% elif exp.status == 'draft' %}
+              <span class="badge badge-grey">Brouillon</span>
+            {% elif exp.status == 'cancelled' %}
+              <span class="badge badge-red">Annulée</span>
+            {% endif %}
+          </td>
+          <td onclick="event.stopPropagation();">
+            <a href="{% url 'web:expense-detail' exp.pk %}"
+               class="btn btn-outline btn-xs">Voir →</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="empty-state-title">Aucune dépense</div>
+              <div class="empty-state-sub">
+                <a href="{% url 'web:expense-create' %}" class="btn btn-primary btn-sm"
+                   style="margin-top:10px;">+ Nouvelle dépense</a>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+  <div style="display:flex;align-items:center;justify-content:space-between;
+              padding:14px 20px;border-top:1px solid var(--grey-200);background:var(--grey-50);">
+    <div style="font-size:12px;color:var(--grey-400);">
+      Page <strong style="color:var(--grey-700);">{{ page_obj.number }}</strong>
+      sur <strong style="color:var(--grey-700);">{{ page_obj.paginator.num_pages }}</strong>
+    </div>
+    <div class="pagination" style="margin-top:0;">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q }}&status={{ request.GET.status }}"
+           class="page-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        </a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="page-link active">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?page={{ num }}&q={{ request.GET.q }}&status={{ request.GET.status }}"
+             class="page-link">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q }}&status={{ request.GET.status }}"
+           class="page-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

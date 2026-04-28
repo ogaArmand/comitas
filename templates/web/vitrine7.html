@@ -1,0 +1,605 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Comitas e-Health — Télémédecine Premium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --red:#CC1F2D;--red-dk:#A8172A;--red-lt:#E8384A;--red-pale:#FDEAEB;
+    --navy:#1A2B6D;--navy-dk:#0F1A47;--navy-mid:#243585;--navy-lt:#3A52A8;--navy-pale:#E8EBF8;
+    --white:#FFFFFF;--cream:#F9F7F4;--text:#16202E;--text-mid:#445066;--text-soft:#7A8EAA;
+    --serif:'Libre Baskerville',Georgia,serif;--sans:'Plus Jakarta Sans',system-ui,sans-serif;
+    --container:1220px;--ease:cubic-bezier(.22,.68,0,1.18);--ease-out:cubic-bezier(0,.55,.45,1);
+  }
+  html{scroll-behavior:smooth;}
+  body{font-family:var(--sans);background:var(--cream);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased;}
+  a{text-decoration:none;color:inherit;}img{max-width:100%;display:block;}
+  .wrap{width:min(var(--container),calc(100% - 48px));margin-inline:auto;}
+
+  .nav{position:fixed;inset:0 0 auto;z-index:200;height:80px;display:flex;align-items:center;transition:background .4s,box-shadow .4s;}
+  .nav.solid{background:rgba(10,13,35,.93);backdrop-filter:blur(24px) saturate(180%);box-shadow:0 1px 0 rgba(255,255,255,.05),0 12px 32px rgba(0,0,0,.22);}
+  .nav-inner{width:min(var(--container),calc(100% - 48px));margin-inline:auto;display:flex;align-items:center;justify-content:space-between;gap:24px;}
+  .brand{display:flex;align-items:center;}
+  .brand-logo{height:44px;width:auto;object-fit:contain;filter:brightness(0) invert(1);opacity:.95;transition:opacity .2s;}
+  .brand:hover .brand-logo{opacity:1;}
+  .nav-links{list-style:none;display:flex;gap:36px;}
+  .nav-links a{font-size:.88rem;font-weight:500;color:rgba(255,255,255,.72);letter-spacing:.01em;transition:color .2s;position:relative;padding-bottom:2px;}
+  .nav-links a::after{content:"";position:absolute;bottom:-4px;left:0;width:100%;height:2px;background:var(--red);border-radius:99px;transform:scaleX(0);transform-origin:left;transition:transform .24s var(--ease);}
+  .nav-links a:hover{color:white;}.nav-links a:hover::after{transform:scaleX(1);}
+  .nav-cta{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 22px;border-radius:11px;background:var(--red);color:white;font-size:.86rem;font-weight:600;border:none;cursor:pointer;transition:transform .22s var(--ease),background .2s,box-shadow .22s;box-shadow:0 6px 20px rgba(204,31,45,.38);}
+  .nav-cta:hover{transform:translateY(-2px);background:var(--red-lt);box-shadow:0 12px 28px rgba(204,31,45,.46);}
+
+  .hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden;background:var(--navy-dk);}
+  .hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 90% 70% at 65% 35%,rgba(26,43,109,.9) 0%,transparent 70%),radial-gradient(ellipse 55% 45% at 8% 75%,rgba(204,31,45,.28) 0%,transparent 60%),linear-gradient(162deg,#0A0D23 0%,#0F1A47 40%,#141E52 70%,#0A0D23 100%);}
+  .hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:72px 72px;mask-image:radial-gradient(ellipse 85% 85% at 50% 50%,black 0%,transparent 100%);}
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;}
+  .orb-1{width:560px;height:560px;background:rgba(26,43,109,.55);top:-80px;right:0;}
+  .orb-2{width:280px;height:280px;background:rgba(204,31,45,.30);bottom:5%;left:5%;}
+  .hero-ecg{position:absolute;bottom:60px;left:0;width:100%;height:80px;opacity:.18;overflow:hidden;}
+  .hero-ecg svg{width:200%;animation:ecg-scroll 8s linear infinite;}
+  @keyframes ecg-scroll{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+  .hero-content{position:relative;z-index:2;width:min(var(--container),calc(100% - 48px));margin-inline:auto;display:grid;grid-template-columns:1.08fr .92fr;gap:52px;align-items:center;padding:120px 0 100px;}
+  .hero-badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:999px;border:1px solid rgba(204,31,45,.4);background:rgba(204,31,45,.12);backdrop-filter:blur(10px);margin-bottom:28px;}
+  .hero-badge-dot{width:28px;height:28px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .hero-badge span{font-size:.76rem;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:rgba(255,255,255,.88);}
+  .hero-h1{font-family:var(--serif);font-size:clamp(3rem,5.4vw,5.8rem);font-weight:700;line-height:.95;letter-spacing:-.02em;color:white;margin-bottom:24px;}
+  .hero-h1 em{font-style:italic;color:#FFBFC4;font-weight:400;}
+  .hero-h1 .red-line{display:inline-block;position:relative;}
+  .hero-h1 .red-line::after{content:"";position:absolute;left:0;bottom:6px;width:100%;height:3px;background:var(--red);border-radius:2px;opacity:.7;}
+  .hero-desc{font-size:.98rem;line-height:1.92;color:rgba(255,255,255,.68);max-width:540px;margin-bottom:38px;}
+  .hero-btns{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:56px;}
+  .btn-pri{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 30px;border-radius:13px;background:var(--red);color:white;font-size:.94rem;font-weight:600;border:none;cursor:pointer;box-shadow:0 12px 32px rgba(204,31,45,.42);transition:transform .22s var(--ease),box-shadow .22s,background .2s;}
+  .btn-pri:hover{transform:translateY(-3px);background:var(--red-lt);}
+  .btn-sec{display:inline-flex;align-items:center;gap:9px;height:54px;padding:0 26px;border-radius:13px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.88);font-size:.94rem;font-weight:500;border:1px solid rgba(255,255,255,.14);cursor:pointer;backdrop-filter:blur(12px);transition:transform .22s var(--ease),background .2s;}
+  .btn-sec:hover{transform:translateY(-3px);background:rgba(255,255,255,.12);}
+  .hero-stats{display:flex;gap:12px;flex-wrap:wrap;}
+  .stat{flex:1;min-width:120px;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.10);backdrop-filter:blur(14px);transition:background .24s;}
+  .stat:hover{background:rgba(255,255,255,.09);}
+  .stat-v{font-family:var(--serif);font-size:1.7rem;font-weight:700;color:white;line-height:1;margin-bottom:5px;}
+  .stat-l{font-size:.78rem;color:rgba(255,255,255,.58);line-height:1.5;}
+
+  .hero-panel{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:28px;backdrop-filter:blur(22px);position:relative;overflow:hidden;}
+  .panel-top{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.09);}
+  .panel-logo{width:56px;height:56px;border-radius:18px;overflow:hidden;background:white;display:flex;align-items:center;justify-content:center;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.3);flex-shrink:0;}
+  .panel-logo img{width:100%;height:100%;object-fit:contain;}
+  .panel-title h3{color:white;font-size:1rem;font-weight:600;margin-bottom:3px;}
+  .panel-title p{color:rgba(255,255,255,.55);font-size:.8rem;}
+  .panel-status{display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:5px 11px;border-radius:999px;background:rgba(0,200,100,.12);border:1px solid rgba(0,200,100,.25);font-size:.7rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#5FE8A8;}
+  .panel-status::before{content:"";width:6px;height:6px;border-radius:50%;background:#5FE8A8;box-shadow:0 0 6px #5FE8A8;animation:pulse-dot 2s ease infinite;}
+  @keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:.4;}}
+  .panel-rows{display:grid;gap:11px;}
+  .panel-row{padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);transition:all .2s;}
+  .panel-row:hover{background:rgba(255,255,255,.12);border-color:rgba(204,31,45,.35);transform:translateX(4px);}
+  .pr-tag{font-size:.68rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#FFBFC4;margin-bottom:6px;}
+  .pr-val{font-size:.88rem;color:rgba(255,255,255,.84);line-height:1.58;font-weight:500;}
+
+  .trust{background:white;box-shadow:0 -2px 0 rgba(0,0,0,.04),0 14px 44px rgba(26,43,109,.06);position:relative;z-index:5;}
+  .trust-grid{width:min(var(--container),calc(100% - 48px));margin-inline:auto;display:grid;grid-template-columns:repeat(4,1fr);}
+  .trust-item{padding:28px 24px;border-right:1px solid rgba(26,43,109,.07);transition:background .22s;cursor:default;}
+  .trust-item:last-child{border-right:none;}.trust-item:hover{background:var(--cream);}
+  .trust-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--navy-pale),var(--red-pale));display:flex;align-items:center;justify-content:center;color:var(--navy);margin-bottom:14px;}
+  .trust-item h3{font-size:.94rem;font-weight:600;color:var(--navy);margin-bottom:6px;}
+  .trust-item p{font-size:.84rem;line-height:1.7;color:var(--text-soft);}
+
+  .section{padding:104px 0;position:relative;}.s-cream{background:var(--cream);}.s-white{background:white;}
+  .s-navy{background:linear-gradient(158deg,var(--navy-dk) 0%,var(--navy) 55%,#1E318A 100%);color:white;}
+  .kicker{display:inline-flex;align-items:center;gap:10px;font-size:.72rem;font-weight:700;letter-spacing:.17em;text-transform:uppercase;color:var(--red);margin-bottom:14px;}
+  .kicker::before{content:"";width:22px;height:2px;background:var(--red);border-radius:99px;}
+  .s-navy .kicker{color:#FFBFC4;}.s-navy .kicker::before{background:#FFBFC4;}
+  .sh2{font-family:var(--serif);font-size:clamp(2.1rem,3.8vw,3.6rem);font-weight:700;letter-spacing:-.022em;line-height:1.03;color:var(--navy);margin-bottom:14px;}
+  .s-navy .sh2{color:white;}.sh2 em{font-style:italic;color:var(--red);font-weight:400;}.s-navy .sh2 em{color:#FFBFC4;}
+  .ssub{font-size:.96rem;line-height:1.92;color:var(--text-mid);max-width:680px;margin-bottom:52px;}
+  .s-navy .ssub{color:rgba(255,255,255,.65);}
+
+  .svc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
+  .svc-card{background:white;border:1px solid rgba(26,43,109,.08);border-radius:24px;padding:30px 24px 26px;position:relative;overflow:hidden;transition:transform .28s var(--ease),box-shadow .28s;box-shadow:0 2px 14px rgba(26,43,109,.05);}
+  .svc-card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--navy) 0%,var(--red) 100%);transform:scaleX(0);transform-origin:left;transition:transform .34s var(--ease-out);}
+  .svc-card:hover{transform:translateY(-7px);box-shadow:0 24px 56px rgba(26,43,109,.13);}.svc-card:hover::before{transform:scaleX(1);}
+  .svc-ico{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--navy-pale),var(--red-pale));display:flex;align-items:center;justify-content:center;color:var(--navy);margin-bottom:20px;}
+  .svc-card h3{font-size:1rem;font-weight:600;color:var(--navy);margin-bottom:10px;}
+  .svc-card p{font-size:.87rem;line-height:1.8;color:var(--text-soft);margin-bottom:18px;}
+  .svc-link{display:inline-flex;align-items:center;gap:6px;font-size:.83rem;font-weight:700;color:var(--red);transition:gap .2s;}.svc-link:hover{gap:10px;}
+
+  .nums-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
+  .num-card{background:white;border:1px solid rgba(26,43,109,.08);border-radius:22px;padding:28px 22px;text-align:center;box-shadow:0 2px 14px rgba(26,43,109,.05);transition:transform .26s var(--ease),box-shadow .26s;position:relative;overflow:hidden;}
+  .num-card::before{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--navy) 0%,var(--red) 100%);transform:scaleX(0);transform-origin:left;transition:transform .34s var(--ease-out);}
+  .num-card:hover{transform:translateY(-5px);box-shadow:0 20px 48px rgba(26,43,109,.12);}.num-card:hover::before{transform:scaleX(1);}
+  .num-val{font-family:var(--serif);font-size:2.4rem;font-weight:700;color:var(--navy);letter-spacing:-.03em;line-height:1;margin-bottom:10px;}
+  .num-lbl{font-size:.85rem;color:var(--text-soft);line-height:1.55;}
+
+  .news-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;}
+  .news-feat{border-radius:26px;overflow:hidden;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);transition:transform .26s var(--ease);}
+  .news-feat:hover{transform:translateY(-4px);}
+  .news-cover{height:230px;background:linear-gradient(155deg,rgba(10,13,35,.95) 0%,rgba(26,43,109,.85) 50%,rgba(204,31,45,.3) 100%);overflow:hidden;position:relative;}
+  .news-chip{position:relative;z-index:1;top:18px;left:18px;display:inline-flex;padding:7px 14px;border-radius:999px;background:rgba(204,31,45,.2);border:1px solid rgba(204,31,45,.4);font-size:.7rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#FFBFC4;backdrop-filter:blur(8px);}
+  .news-body{padding:24px;}
+  .news-date{font-size:.73rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#FFBFC4;margin-bottom:10px;}
+  .news-title{font-family:var(--serif);font-size:1.22rem;font-weight:700;line-height:1.38;color:white;margin-bottom:12px;}
+  .news-text{font-size:.87rem;line-height:1.82;color:rgba(255,255,255,.62);}
+  .news-side{display:grid;gap:14px;}
+  .news-side-card{padding:22px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);transition:background .22s,transform .26s var(--ease),border-color .22s;cursor:default;}
+  .news-side-card:hover{background:rgba(255,255,255,.10);border-color:rgba(204,31,45,.3);transform:translateX(-5px);}
+  .side-date{font-size:.7rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#FFBFC4;margin-bottom:8px;}
+  .news-side-card h3{font-size:.92rem;font-weight:500;line-height:1.55;color:rgba(255,255,255,.86);}
+
+  .cta-box{background:linear-gradient(140deg,var(--navy-dk) 0%,var(--navy) 48%,#1C2F7A 100%);border-radius:36px;padding:60px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;position:relative;overflow:hidden;box-shadow:0 40px 100px rgba(26,43,109,.3);}
+  .cta-box::before{content:"";position:absolute;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(204,31,45,.22) 0%,transparent 70%);right:-120px;top:-120px;pointer-events:none;}
+  .cta-left{position:relative;z-index:1;}
+  .cta-left h2{font-family:var(--serif);font-size:3.1rem;font-weight:700;color:white;letter-spacing:-.025em;line-height:1.04;margin-bottom:18px;}
+  .cta-left p{font-size:.96rem;line-height:1.9;color:rgba(255,255,255,.7);}
+  .cta-panel{position:relative;z-index:1;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:32px;backdrop-filter:blur(20px);}
+  .cta-panel h3{font-size:1.22rem;font-weight:600;color:white;margin-bottom:8px;}
+  .cta-panel>p{font-size:.88rem;line-height:1.84;color:rgba(255,255,255,.68);margin-bottom:24px;}
+  .cta-btns{display:flex;gap:12px;flex-wrap:wrap;}
+  .btn-cta-p{display:inline-flex;align-items:center;gap:9px;height:50px;padding:0 26px;border-radius:13px;background:var(--red);color:white;font-size:.9rem;font-weight:600;border:none;cursor:pointer;box-shadow:0 10px 28px rgba(204,31,45,.40);transition:transform .22s var(--ease),box-shadow .22s,background .2s;}
+  .btn-cta-p:hover{transform:translateY(-3px);background:var(--red-lt);}
+  .btn-cta-s{display:inline-flex;align-items:center;height:50px;padding:0 22px;border-radius:13px;background:rgba(255,255,255,.09);color:white;font-size:.9rem;font-weight:500;border:1px solid rgba(255,255,255,.18);cursor:pointer;transition:background .22s,transform .22s var(--ease);}
+  .btn-cta-s:hover{background:rgba(255,255,255,.16);transform:translateY(-3px);}
+
+  .footer{background:#07091C;padding:72px 0 28px;}
+  .footer-grid{width:min(var(--container),calc(100% - 48px));margin-inline:auto;display:grid;grid-template-columns:1.3fr .7fr .7fr .9fr;gap:32px;padding-bottom:32px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:24px;}
+  .footer-brand .logo-footer{height:38px;width:auto;object-fit:contain;filter:brightness(0) invert(1);opacity:.85;margin-bottom:16px;}
+  .footer-brand p{font-size:.86rem;line-height:1.86;color:rgba(255,255,255,.42);max-width:310px;}
+  .footer-col h4{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.3);margin-bottom:16px;}
+  .footer-col a{display:block;margin-bottom:10px;font-size:.87rem;color:rgba(255,255,255,.58);transition:color .2s;}
+  .footer-col a:hover{color:white;}
+  .footer-bottom{width:min(var(--container),calc(100% - 48px));margin-inline:auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:.8rem;color:rgba(255,255,255,.26);}
+
+  .rv{opacity:0;transform:translateY(30px);transition:opacity .8s var(--ease-out),transform .8s var(--ease-out);}
+  .rv.on{opacity:1;transform:translateY(0);}
+  .d1{transition-delay:.1s;}.d2{transition-delay:.2s;}.d3{transition-delay:.3s;}
+
+  @media(max-width:1100px){.hero-content,.cta-box{grid-template-columns:1fr;}.svc-grid,.trust-grid,.nums-grid{grid-template-columns:repeat(2,1fr);}.footer-grid{grid-template-columns:1fr 1fr;}.news-grid{grid-template-columns:1fr;}.cta-box{padding:40px;}}
+  @media(max-width:768px){.nav-links{display:none;}.svc-grid,.nums-grid,.trust-grid,.hero-stats{grid-template-columns:1fr;}.section{padding:72px 0;}.footer-grid{grid-template-columns:1fr;}.cta-box{padding:30px 24px;}}
+  </style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="#accueil" class="brand">
+      <img src="{% static 'images/logocomitas.png' %}" alt="Comitas e-Health" class="brand-logo">
+    </a>
+    <ul class="nav-links">
+      <li><a href="#accueil">Accueil</a></li>
+      <li><a href="#services">Services</a></li>
+      {% if products %}<li><a href="#produits">Produits</a></li>{% endif %}
+      {% if featured or news_list %}<li><a href="#actualites">Actualités</a></li>{% endif %}
+    </ul>
+    <a href="{% if request.user.is_authenticated %}{% url 'web:dashboard' %}{% else %}{% url 'web:login' %}{% endif %}" class="nav-cta">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+        <polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
+      </svg>
+      Accéder à la plateforme
+    </a>
+  </div>
+</nav>
+
+{% if is_preview %}
+<div style="position:fixed;bottom:0;left:0;right:0;z-index:9999;
+            background:var(--navy);color:white;
+            display:flex;align-items:center;justify-content:space-between;
+            padding:12px 24px;box-shadow:0 -4px 20px rgba(0,0,0,.3);">
+  <div style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;">
+    <span style="background:var(--red);color:white;padding:3px 10px;border-radius:20px;
+                 font-size:11px;font-weight:700;letter-spacing:.08em;">APERÇU</span>
+    Vous visualisez la vitrine en mode prévisualisation.
+  </div>
+  <a href="{% url 'web:vitrine-config' %}"
+     style="display:inline-flex;align-items:center;gap:7px;padding:8px 16px;
+            border-radius:9px;background:rgba(255,255,255,.12);color:white;
+            font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.2);
+            transition:background .2s;"
+     onmouseover="this.style.background='rgba(255,255,255,.2)'"
+     onmouseout="this.style.background='rgba(255,255,255,.12)'">
+    ← Retour à l'éditeur
+  </a>
+</div>
+{% endif %}
+
+{# ── HERO ── #}
+<section class="hero" id="accueil">
+  <div class="hero-bg"></div><div class="hero-grid"></div>
+  <div class="orb orb-1"></div><div class="orb orb-2"></div>
+  <div class="hero-ecg">
+    <svg viewBox="0 0 1200 80" fill="none" preserveAspectRatio="none">
+      <polyline points="0,40 80,40 100,40 110,10 120,70 130,10 140,70 150,40 200,40 280,40 300,40 310,10 320,70 330,10 340,70 350,40 400,40 480,40 500,40 510,10 520,70 530,10 540,70 550,40 600,40 680,40 700,40 710,10 720,70 730,10 740,70 750,40 800,40 880,40 900,40 910,10 920,70 930,10 940,70 950,40 1000,40 1080,40 1100,40 1110,10 1120,70 1130,10 1140,70 1150,40 1200,40"
+        stroke="white" stroke-width="2" fill="none"/>
+    </svg>
+  </div>
+  <div class="hero-content">
+    <div>
+      <div class="hero-badge">
+        <div class="hero-badge-dot">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+            <path d="M22 12h-4l-3 8-4-16-3 8H2"/>
+          </svg>
+        </div>
+        <span>{{ config.hero_eyebrow }}</span>
+      </div>
+      <h1 class="hero-h1">
+        {{ config.hero_title_1 }}<br>
+        <em>{{ config.hero_title_2 }}</em>,<br>
+        <span class="red-line">{{ config.hero_title_3 }}</span>
+      </h1>
+      <p class="hero-desc">{{ config.hero_description }}</p>
+      <div class="hero-btns">
+        <a href="#services" class="btn-pri">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          Découvrir la plateforme
+        </a>
+        <a href="#services" class="btn-sec">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+          Nos services
+        </a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat">
+          <div class="stat-v">{{ config.stat1_value }}</div>
+          <div class="stat-l">{{ config.stat1_label }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-v">{{ config.stat2_value }}</div>
+          <div class="stat-l">{{ config.stat2_label }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-v">{{ config.stat3_value }}</div>
+          <div class="stat-l">{{ config.stat3_label }}</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="hero-panel">
+        <div class="panel-top">
+          <div class="panel-logo">
+            <img src="{% static 'images/logocomitas.png' %}" alt="Logo Comitas e-Health">
+          </div>
+          <div class="panel-title">
+            <h3>Comitas e-Health</h3>
+            <p>Plateforme premium de télémédecine</p>
+            <div class="panel-status">En ligne</div>
+          </div>
+        </div>
+        <div class="panel-rows">
+          <div class="panel-row">
+            <div class="pr-tag">Téléconsultation</div>
+            <div class="pr-val">Consultation fluide avec accès rapide aux médecins et suivi du patient.</div>
+          </div>
+          <div class="panel-row">
+            <div class="pr-tag">Visite &amp; coordination</div>
+            <div class="pr-val">Organisation des rendez-vous, interventions et parcours de prise en charge.</div>
+          </div>
+          <div class="panel-row">
+            <div class="pr-tag">Suivi intelligent</div>
+            <div class="pr-val">Constantes, ordonnances, historique et tableau de bord unifiés.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ── TRUST ── #}
+<div class="trust">
+  <div class="trust-grid">
+    <div class="trust-item rv">
+      <div class="trust-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      <h3>Données sécurisées</h3><p>Un environnement fiable pour protéger les accès à chaque étape du parcours.</p>
+    </div>
+    <div class="trust-item rv d1">
+      <div class="trust-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></div>
+      <h3>Parcours fluide</h3><p>Navigation claire et expérience cohérente sur tous les appareils.</p>
+    </div>
+    <div class="trust-item rv d2">
+      <div class="trust-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+      <h3>Image premium</h3><p>Présence digitale élégante qui renforce la valeur perçue de la marque.</p>
+    </div>
+    <div class="trust-item rv d3">
+      <div class="trust-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+      <h3>Accès centralisé</h3><p>Connexion, coordination et services médicaux dans une seule plateforme.</p>
+    </div>
+  </div>
+</div>
+
+{# ── SERVICES ── #}
+<section class="section s-cream" id="services">
+  <div class="wrap">
+    <div class="kicker rv">Nos services</div>
+    <h2 class="sh2 rv">Une offre médicale <em>plus incarnée</em>.</h2>
+    <p class="ssub rv">Une prise en charge complète, de la consultation à distance au suivi chronique.</p>
+    <div class="svc-grid">
+      <article class="svc-card rv">
+        <div class="svc-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8"/><path d="M12 18v3"/></svg></div>
+        <h3>{{ config.service1_title }}</h3><p>{{ config.service1_desc }}</p>
+        <a href="{% if request.user.is_authenticated %}{% url 'web:dashboard' %}{% else %}{% url 'web:login' %}{% endif %}" class="svc-link">Découvrir →</a>
+      </article>
+      <article class="svc-card rv d1">
+        <div class="svc-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg></div>
+        <h3>{{ config.service2_title }}</h3><p>{{ config.service2_desc }}</p>
+        <a href="{% if request.user.is_authenticated %}{% url 'web:dashboard' %}{% else %}{% url 'web:login' %}{% endif %}" class="svc-link">Découvrir →</a>
+      </article>
+      <article class="svc-card rv d2">
+        <div class="svc-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 8-4-16-3 8H2"/></svg></div>
+        <h3>{{ config.service3_title }}</h3><p>{{ config.service3_desc }}</p>
+        <a href="{% if request.user.is_authenticated %}{% url 'web:dashboard' %}{% else %}{% url 'web:login' %}{% endif %}" class="svc-link">Découvrir →</a>
+      </article>
+      <article class="svc-card rv d3">
+        <div class="svc-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <h3>{{ config.service4_title }}</h3><p>{{ config.service4_desc }}</p>
+        <a href="{% if request.user.is_authenticated %}{% url 'web:dashboard' %}{% else %}{% url 'web:login' %}{% endif %}" class="svc-link">Découvrir →</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+{# ── PRODUITS ── #}
+{% if products %}
+<section class="section s-white" id="produits">
+  <div class="wrap">
+    <div class="kicker rv">Nos équipements</div>
+    <h2 class="sh2 rv">Matériel médical <em>de pointe</em>.</h2>
+    <p class="ssub rv">Découvrez nos équipements médicaux disponibles pour nos agents terrain et partenaires.</p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+                gap:22px;margin-bottom:40px;">
+      {% for product in products %}
+      <div style="background:white;border:1px solid rgba(26,43,109,.08);border-radius:24px;
+                  overflow:hidden;box-shadow:0 2px 14px rgba(26,43,109,.05);
+                  display:flex;flex-direction:column;
+                  transition:transform .28s var(--ease),box-shadow .28s;"
+           onmouseover="this.style.transform='translateY(-6px)';this.style.boxShadow='0 20px 48px rgba(26,43,109,.13)'"
+           onmouseout="this.style.transform='none';this.style.boxShadow='0 2px 14px rgba(26,43,109,.05)'">
+
+        {# Image ou placeholder #}
+        {% if product.image %}
+        <div style="height:180px;overflow:hidden;">
+          <img src="{{ product.image.url }}" alt="{{ product.name }}"
+               style="width:100%;height:100%;object-fit:cover;
+                      transition:transform .4s var(--ease);"
+               onmouseover="this.style.transform='scale(1.05)'"
+               onmouseout="this.style.transform='scale(1)'">
+        </div>
+        {% else %}
+        <div style="height:140px;background:var(--navy-pale);
+                    display:flex;align-items:center;justify-content:center;">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none"
+               stroke="var(--navy)" stroke-width="1.5" opacity=".3">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+        </div>
+        {% endif %}
+
+        <div style="padding:22px 20px;flex:1;display:flex;flex-direction:column;">
+          <div style="font-size:16px;font-weight:700;color:var(--navy);margin-bottom:8px;">
+            {{ product.name }}
+          </div>
+          <div style="font-size:13px;line-height:1.7;color:var(--text-soft);
+                      margin-bottom:14px;flex:1;">
+            {{ product.description }}
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            {% if product.badge_label %}
+              <span style="display:inline-flex;align-items:center;gap:4px;
+                           padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;">
+                {# Badge avec couleur approximée #}
+                {% if product.badge_style == 'badge-green' %}
+                  <span style="background:var(--success-light);color:#085041;
+                               padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;">
+                    {{ product.badge_label }}
+                  </span>
+                {% elif product.badge_style == 'badge-red' %}
+                  <span style="background:var(--red-pale);color:var(--red-dk);
+                               padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;">
+                    {{ product.badge_label }}
+                  </span>
+                {% elif product.badge_style == 'badge-amber' %}
+                  <span style="background:#FAEEDA;color:#6B3E0A;
+                               padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;">
+                    {{ product.badge_label }}
+                  </span>
+                {% elif product.badge_style == 'badge-purple' %}
+                  <span style="background:#EEEDFE;color:#3C3489;
+                               padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;">
+                    {{ product.badge_label }}
+                  </span>
+                {% else %}
+                  <span style="background:var(--navy-pale);color:var(--navy);
+                               padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;">
+                    {{ product.badge_label }}
+                  </span>
+                {% endif %}
+              </span>
+            {% else %}<span></span>{% endif %}
+            <div style="font-size:13px;font-weight:700;color:var(--navy);">
+              {{ product.price_label }}
+            </div>
+          </div>
+        </div>
+
+      </div>
+      {% endfor %}
+    </div>
+
+    {# CTA devis #}
+    <div style="background:var(--navy-pale);border-radius:24px;padding:28px;
+                text-align:center;">
+      <div style="font-family:var(--serif);font-size:18px;font-weight:700;
+                  color:var(--navy);margin-bottom:8px;">
+        Vous souhaitez un devis ?
+      </div>
+      <div style="font-size:14px;color:var(--text-mid);margin-bottom:18px;">
+        Contactez l'équipe Comitas e-Health pour une proposition personnalisée.
+      </div>
+      <a href="mailto:{{ config.contact_email }}"
+         style="display:inline-flex;align-items:center;gap:9px;height:50px;padding:0 28px;
+                border-radius:13px;background:var(--red);color:white;
+                font-size:.9rem;font-weight:700;
+                box-shadow:0 10px 28px rgba(204,31,45,.35);
+                transition:transform .22s var(--ease),box-shadow .22s;"
+         onmouseover="this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.transform='none'">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <polyline points="22,6 12,13 2,6"/>
+        </svg>
+        Demander un devis
+      </a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ── CHIFFRES CLÉS ── #}
+<section class="section s-cream">
+  <div class="wrap">
+    <div class="kicker rv">Chiffres clés</div>
+    <h2 class="sh2 rv">Des repères qui inspirent la <em>confiance</em>.</h2>
+    <p class="ssub rv">Les performances qui témoignent de l'impact réel de Comitas e-Health.</p>
+    <div class="nums-grid">
+      <div class="num-card rv">
+        <div class="num-val">{{ config.kpi1_value }}</div>
+        <div class="num-lbl">{{ config.kpi1_label }}</div>
+      </div>
+      <div class="num-card rv d1">
+        <div class="num-val">{{ config.kpi2_value }}</div>
+        <div class="num-lbl">{{ config.kpi2_label }}</div>
+      </div>
+      <div class="num-card rv d2">
+        <div class="num-val">{{ config.kpi3_value }}</div>
+        <div class="num-lbl">{{ config.kpi3_label }}</div>
+      </div>
+      <div class="num-card rv d3">
+        <div class="num-val">{{ config.kpi4_value }}</div>
+        <div class="num-lbl">{{ config.kpi4_label }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ── ACTUALITÉS ── #}
+{% if featured or news_list %}
+<section class="section s-navy" id="actualites">
+  <div class="wrap">
+    <div class="kicker rv">Actualités</div>
+    <h2 class="sh2 rv">Suivez nos <em>dernières avancées</em>.</h2>
+    <p class="ssub rv">Partenariats, innovations, déploiements et nouvelles offres.</p>
+    <div class="news-grid">
+
+      {% if featured %}
+      <article class="news-feat rv">
+        <div class="news-cover">
+          <div class="news-chip">À la une</div>
+        </div>
+        <div class="news-body">
+          <div class="news-date">{{ featured.date_label }}</div>
+          <h3 class="news-title">{{ featured.title }}</h3>
+          {% if featured.text %}
+          <p class="news-text">{{ featured.text }}</p>
+          {% endif %}
+        </div>
+      </article>
+      {% endif %}
+
+      {% if news_list %}
+      <div class="news-side">
+        {% for article in news_list %}
+        <article class="news-side-card rv {% if forloop.counter0 %}d1{% endif %}">
+          <div class="side-date">{{ article.date_label }}</div>
+          <h3>{{ article.title }}</h3>
+        </article>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ── CTA ── #}
+<section class="section s-white">
+  <div class="wrap">
+    <div class="cta-box rv">
+      <div class="cta-left">
+        <div class="kicker" style="color:#FFBFC4;">Accès plateforme</div>
+        <h2>Accédez à votre espace en toute élégance.</h2>
+        <p>Retrouvez votre interface métier dans un environnement cohérent avec l'identité Comitas.</p>
+      </div>
+      <div class="cta-panel">
+        <h3>Connexion sécurisée</h3>
+        <p>{{ config.footer_text }}</p>
+        <div class="cta-btns">
+          <a href="{% if request.user.is_authenticated %}{% url 'web:dashboard' %}{% else %}{% url 'web:login' %}{% endif %}" class="btn-cta-p">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+              <polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
+            </svg>
+            Se connecter
+          </a>
+          <a href="#accueil" class="btn-cta-s">Retour en haut</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ── FOOTER ── #}
+<footer class="footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <img src="{% static 'images/logocomitas.png' %}" alt="Comitas e-Health" class="logo-footer">
+      <p>{{ config.footer_text }}</p>
+    </div>
+    <div class="footer-col">
+      <h4>Navigation</h4>
+      <a href="#accueil">Accueil</a>
+      <a href="#services">Services</a>
+      <a href="#actualites">Actualités</a>
+    </div>
+    <div class="footer-col">
+      <h4>Plateforme</h4>
+      <a href="{% if request.user.is_authenticated %}{% url 'web:dashboard' %}{% else %}{% url 'web:login' %}{% endif %}">{% if request.user.is_authenticated %}Mon espace{% else %}Connexion{% endif %}</a>
+      <a href="#">Mentions légales</a>
+      <a href="#">Confidentialité</a>
+    </div>
+    <div class="footer-col">
+      <h4>Contact</h4>
+      <a href="mailto:{{ config.contact_email }}">{{ config.contact_email }}</a>
+      <a href="tel:{{ config.contact_phone }}">{{ config.contact_phone }}</a>
+      <a href="#">{{ config.contact_address }}</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© {% now "Y" %} Comitas e-Health CI. Tous droits réservés.</span>
+    <span>{{ config.contact_address }}</span>
+  </div>
+</footer>
+
+<script>
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => { nav.classList.toggle('solid', window.scrollY > 24); }, { passive: true });
+  const obs = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('on'); }), { threshold: 0.08 });
+  document.querySelectorAll('.rv').forEach(el => obs.observe(el));
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => { const t = document.querySelector(a.getAttribute('href')); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth' }); } });
+  });
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) { requestAnimationFrame(() => { const y = window.scrollY; const o1 = document.querySelector('.orb-1'); const o2 = document.querySelector('.orb-2'); if (o1) o1.style.transform = `translateY(${y*.1}px)`; if (o2) o2.style.transform = `translateY(${-y*.07}px)`; ticking = false; }); ticking = true; }
+  }, { passive: true });
+</script>
+</body>
+</html>

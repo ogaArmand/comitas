@@ -1,0 +1,106 @@
+{% extends 'web/base.html' %}
+{% block title %}Grand livre — Comitas{% endblock %}
+{% block page_title %}Grand livre{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Grand livre</div>
+    <div class="page-header-sub">Détail des écritures par compte comptable.</div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px 20px;margin-bottom:20px;">
+  <form method="get" class="filter-bar" style="margin-bottom:0;gap:10px;display:flex;flex-wrap:wrap;">
+    <select name="period">
+      <option value="">Toutes les périodes</option>
+      {% for p in periods %}
+        <option value="{{ p.pk }}" {% if period_selected == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="account">
+      <option value="">Tous les comptes</option>
+      {% for account in accounts %}
+        <option value="{{ account.pk }}" {% if account_selected == account.pk|stringformat:'s' %}selected{% endif %}>
+          {{ account.number }} - {{ account.name }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <input type="date" name="date_from" value="{{ date_from }}">
+    <input type="date" name="date_to" value="{{ date_to }}">
+    <button type="submit" class="btn btn-primary btn-sm">Afficher</button>
+  </form>
+</div>
+
+{% for group in report.accounts %}
+<div class="card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--grey-200);background:var(--grey-50);">
+    <div style="font-weight:800;font-size:16px;">{{ group.account_number }} - {{ group.account_name }}</div>
+    <div style="margin-top:6px;color:var(--grey-600);font-size:13px;">
+      Type : {{ group.account_type }} |
+      Total débit : <strong>{{ group.total_debit|floatformat:2 }}</strong> |
+      Total crédit : <strong>{{ group.total_credit|floatformat:2 }}</strong> |
+      Solde final : <strong>{{ group.net_balance|floatformat:2 }}</strong>
+    </div>
+  </div>
+
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>N° écriture</th>
+          <th>Journal</th>
+          <th>Référence</th>
+          <th>Libellé</th>
+          <th>Tiers</th>
+          <th>Auxiliaire</th>
+          <th>Débit</th>
+          <th>Crédit</th>
+          <th>Solde</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in group.entries %}
+        <tr>
+          <td>{{ row.entry_date|date:"d/m/Y" }}</td>
+          <td><strong>{{ row.entry_number }}</strong></td>
+          <td>{{ row.journal_code }}</td>
+          <td>{{ row.reference|default:"—" }}</td>
+          <td>{{ row.line_label|default:row.description }}</td>
+          <td>
+            {% if row.third_party_name %}
+              {{ row.third_party_code }} - {{ row.third_party_name }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>
+            {% if row.auxiliary_account_code %}
+              {{ row.auxiliary_account_code }} - {{ row.auxiliary_account_name }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>{{ row.debit|floatformat:2 }}</td>
+          <td>{{ row.credit|floatformat:2 }}</td>
+          <td>{{ row.running_balance|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10"><div class="empty-state"><div class="empty-state-title">Aucune ligne</div></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% empty %}
+<div class="card" style="padding:24px;">
+  <div class="empty-state">
+    <div class="empty-state-title">Aucune donnée dans le grand livre</div>
+    <div class="empty-state-sub">Aucune écriture validée ne correspond aux filtres sélectionnés.</div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

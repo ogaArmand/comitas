@@ -1,0 +1,462 @@
+{% extends 'web/base.html' %}
+{% block title %}Statistiques de visites — Comitas{% endblock %}
+{% block page_title %}Statistiques de visites{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:vitrine' %}" class="btn btn-outline btn-sm" target="_blank">
+    Voir la vitrine
+  </a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chart-container {
+    position: relative; width: 100%; height: 200px;
+    display: flex; align-items: flex-end; gap: 4px;
+    padding-bottom: 24px;
+  }
+  .bar-group {
+    flex: 1; display: flex; gap: 2px; align-items: flex-end;
+    flex-direction: column; position: relative;
+  }
+  .bar {
+    width: 100%; border-radius: 4px 4px 0 0; min-height: 3px;
+    transition: opacity .15s; cursor: default; position: relative;
+  }
+  .bar:hover { opacity: .8; }
+  .bar-label {
+    position: absolute; bottom: -20px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px; color: var(--grey-400); white-space: nowrap;
+  }
+  .flag { font-size: 18px; }
+  .country-bar-wrap { flex: 1; height: 6px; background: var(--grey-100); border-radius: 3px; overflow: hidden; }
+  .country-bar { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--navy) 0%, var(--red) 100%); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Hero ── #}
+<div style="background:linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, #1E318A 100%);
+            border-radius:var(--radius-xl);padding:28px 32px;margin-bottom:28px;
+            position:relative;overflow:hidden;">
+  <div style="position:absolute;inset:0;background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:48px 48px;pointer-events:none;"></div>
+  <div style="position:relative;z-index:1;display:flex;align-items:center;
+              justify-content:space-between;flex-wrap:wrap;gap:16px;">
+    <div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+                  color:rgba(255,255,255,.4);margin-bottom:8px;">Analytics</div>
+      <div style="font-family:var(--serif);font-size:26px;font-weight:700;color:white;
+                  letter-spacing:-.02em;margin-bottom:4px;">Statistiques de visites</div>
+      <div style="font-size:13px;color:rgba(255,255,255,.55);">
+        Vitrine publique + plateforme connectée
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);">
+        <div style="font-family:var(--serif);font-size:22px;font-weight:700;color:white;">
+          {{ today_visits }}
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;
+                    text-transform:uppercase;letter-spacing:.08em;">Aujourd'hui</div>
+      </div>
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);">
+        <div style="font-family:var(--serif);font-size:22px;font-weight:700;color:#7DFFD4;">
+          {{ month_visits }}
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;
+                    text-transform:uppercase;letter-spacing:.08em;">Ce mois</div>
+      </div>
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);">
+        <div style="font-family:var(--serif);font-size:22px;font-weight:700;color:#FFD87A;">
+          {{ year_visits }}
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;
+                    text-transform:uppercase;letter-spacing:.08em;">Cette année</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Filtres ── #}
+<form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+                          margin-bottom:24px;">
+  <div style="display:flex;gap:4px;background:var(--grey-100);border-radius:10px;padding:4px;">
+    <a href="?period=7&type={{ page_type }}"
+       style="padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;
+              {% if period == '7' %}background:white;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.08);{% else %}color:var(--grey-500);{% endif %}">
+      7 jours
+    </a>
+    <a href="?period=30&type={{ page_type }}"
+       style="padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;
+              {% if period == '30' %}background:white;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.08);{% else %}color:var(--grey-500);{% endif %}">
+      30 jours
+    </a>
+    <a href="?period=90&type={{ page_type }}"
+       style="padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;
+              {% if period == '90' %}background:white;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.08);{% else %}color:var(--grey-500);{% endif %}">
+      3 mois
+    </a>
+    <a href="?period=365&type={{ page_type }}"
+       style="padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;
+              {% if period == '365' %}background:white;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.08);{% else %}color:var(--grey-500);{% endif %}">
+      12 mois
+    </a>
+  </div>
+
+  <div style="display:flex;gap:4px;background:var(--grey-100);border-radius:10px;padding:4px;">
+    <a href="?period={{ period }}&type=all"
+       style="padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;
+              {% if page_type == 'all' %}background:white;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.08);{% else %}color:var(--grey-500);{% endif %}">
+      Tout
+    </a>
+    <a href="?period={{ period }}&type=vitrine"
+       style="padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;
+              {% if page_type == 'vitrine' %}background:white;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.08);{% else %}color:var(--grey-500);{% endif %}">
+      Vitrine
+    </a>
+    <a href="?period={{ period }}&type=platform"
+       style="padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;
+              {% if page_type == 'platform' %}background:white;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.08);{% else %}color:var(--grey-500);{% endif %}">
+      Plateforme
+    </a>
+  </div>
+</form>
+
+{# ── Métriques ── #}
+<div class="metrics-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:24px;">
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Total visites</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.8">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ total_visits }}</div>
+    <div class="metric-sub up">Sur {{ period }} jours</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">IPs uniques</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 20a8 8 0 0116 0"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ unique_ips }}</div>
+    <div class="metric-sub up">Visiteurs distincts</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Vitrine</span>
+      <div class="metric-icon" style="background:var(--navy-pale);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.8">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ vitrine_visits }}</div>
+    <div class="metric-sub">Visiteurs publics</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Plateforme</span>
+      <div class="metric-icon" style="background:var(--warning-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <path d="M3 9h18M9 21V9"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ platform_visits }}</div>
+    <div class="metric-sub">Utilisateurs connectés</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Connectés</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ auth_visits }}</div>
+    <div class="metric-sub">vs {{ anon_visits }} anonymes</div>
+  </div>
+
+</div>
+
+{# ── Graphiques ── #}
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  {# Graphique par jour #}
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--grey-200);">
+      <div>
+        <div style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+          Visites par jour
+        </div>
+        <div style="font-size:12px;color:var(--grey-400);">{{ period }} derniers jours</div>
+      </div>
+      <div style="display:flex;gap:12px;font-size:11px;font-weight:600;">
+        <span style="display:flex;align-items:center;gap:5px;color:var(--navy);">
+          <span style="width:10px;height:10px;border-radius:2px;
+                       background:var(--navy);display:inline-block;"></span>Vitrine
+        </span>
+        <span style="display:flex;align-items:center;gap:5px;color:var(--warning);">
+          <span style="width:10px;height:10px;border-radius:2px;
+                       background:var(--warning);display:inline-block;"></span>Plateforme
+        </span>
+      </div>
+    </div>
+    <div class="chart-container" id="daily-chart">
+      <div style="text-align:center;color:var(--grey-400);font-size:13px;width:100%;">
+        Chargement...
+      </div>
+    </div>
+  </div>
+
+  {# Graphique par mois #}
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--grey-200);">
+      <div>
+        <div style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+          Visites par mois
+        </div>
+        <div style="font-size:12px;color:var(--grey-400);">12 derniers mois</div>
+      </div>
+    </div>
+    <div class="chart-container" id="monthly-chart">
+      <div style="text-align:center;color:var(--grey-400);font-size:13px;width:100%;">
+        Chargement...
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{# ── Pays + Pages ── #}
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  {# Par pays #}
+  <div class="card">
+    <div style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);
+                margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--grey-200);">
+      Visites par pays
+    </div>
+    {% if countries %}
+    {% with max_val=countries.0.total %}
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for c in countries %}
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="font-size:13px;font-weight:600;color:var(--navy);min-width:24px;text-align:center;">
+          {{ c.country_code }}
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            <span style="font-size:12px;color:var(--grey-700);">
+              {{ c.country_name|default:c.country_code }}
+            </span>
+            <span style="font-size:12px;font-weight:700;color:var(--navy);">{{ c.total }}</span>
+          </div>
+          <div class="country-bar-wrap">
+            <div class="country-bar"
+                 style="width:{% widthratio c.total max_val 100 %}%;"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endwith %}
+    {% else %}
+    <div class="empty-state" style="padding:24px;">
+      <div class="empty-state-title">Géolocalisation en cours</div>
+      <div class="empty-state-sub">
+        Les pays apparaîtront progressivement via ipapi.co
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# Pages les plus visitées #}
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Pages les plus visitées
+      </span>
+    </div>
+    {% if top_pages %}
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Page</th><th style="text-align:right;">Visites</th></tr>
+        </thead>
+        <tbody>
+          {% for page in top_pages %}
+          <tr>
+            <td style="font-family:var(--serif);font-weight:700;color:var(--grey-400);
+                       font-size:13px;">{{ forloop.counter }}</td>
+            <td style="font-size:12px;color:var(--navy);font-weight:500;
+                       max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              {{ page.path }}
+            </td>
+            <td style="text-align:right;">
+              <span class="badge badge-blue">{{ page.total }}</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:24px;">
+      <div class="empty-state-title">Aucune donnée</div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+{# ── Dernières visites ── #}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+    <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+      Dernières visites
+    </span>
+  </div>
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Page</th><th>Type</th>
+          <th>Pays</th><th>IP</th><th>Utilisateur</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in recent_visits %}
+        <tr>
+          <td style="font-size:12px;color:var(--grey-500);white-space:nowrap;">
+            {{ v.visited_at|date:"d/m/Y H:i" }}
+          </td>
+          <td style="font-size:12px;color:var(--navy);max-width:160px;
+                     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            {{ v.path }}
+          </td>
+          <td>
+            {% if v.page_type == 'vitrine' %}
+              <span class="badge badge-blue">Vitrine</span>
+            {% else %}
+              <span class="badge badge-amber">Plateforme</span>
+            {% endif %}
+          </td>
+          <td style="font-size:12px;">
+            {% if v.country_code %}
+              <span style="font-weight:600;">{{ v.country_code }}</span>
+              <span style="color:var(--grey-400);font-size:11px;">{{ v.city }}</span>
+            {% elif v.geo_resolved %}
+              <span style="color:var(--grey-400);">—</span>
+            {% else %}
+              <span style="color:var(--grey-300);font-size:11px;">En cours...</span>
+            {% endif %}
+          </td>
+          <td style="font-size:11px;color:var(--grey-400);">
+            {{ v.ip_address|default:"—" }}
+          </td>
+          <td style="font-size:12px;">
+            {% if v.user %}
+              <div style="font-weight:600;color:var(--navy);">{{ v.user.full_name }}</div>
+              <div style="font-size:11px;color:var(--grey-400);">{{ v.user.get_role_display }}</div>
+            {% else %}
+              <span style="color:var(--grey-400);">Anonyme</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" style="text-align:center;padding:24px;color:var(--grey-400);">
+            Aucune visite enregistrée
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Données depuis Django ─────────────────────────────────────────────────────
+const dailyData   = {{ daily_data_json|safe }};
+const monthlyData = {{ monthly_data_json|safe }};
+
+// ── Rendu barres ─────────────────────────────────────────────────────────────
+function renderChart(containerId, data, labelKey, showEvery) {
+  const container = document.getElementById(containerId);
+  if (!container || !data.length) {
+    container.innerHTML = '<div style="text-align:center;color:var(--grey-400);font-size:13px;padding:40px;">Aucune donnée</div>';
+    return;
+  }
+
+  const maxVal = Math.max(...data.map(d => d.total), 1);
+  container.innerHTML = '';
+
+  data.forEach((d, i) => {
+    const vitH    = Math.round((d.vitrine  / maxVal) * 160);
+    const platH   = Math.round((d.platform / maxVal) * 160);
+    const showLbl = showEvery ? (i % showEvery === 0) : true;
+
+    const group = document.createElement('div');
+    group.style.cssText = 'flex:1;display:flex;flex-direction:column;align-items:center;position:relative;';
+
+    group.innerHTML = `
+      <div style="display:flex;gap:2px;align-items:flex-end;width:100%;">
+        <div title="Vitrine : ${d.vitrine}" style="flex:1;border-radius:3px 3px 0 0;
+             min-height:3px;height:${vitH}px;
+             background:linear-gradient(180deg,var(--navy) 0%,var(--navy-lt) 100%);
+             transition:opacity .15s;cursor:default;"
+             onmouseover="this.style.opacity='.75'"
+             onmouseout="this.style.opacity='1'"></div>
+        <div title="Plateforme : ${d.platform}" style="flex:1;border-radius:3px 3px 0 0;
+             min-height:3px;height:${platH}px;
+             background:linear-gradient(180deg,var(--warning) 0%,#C88A00 100%);
+             transition:opacity .15s;cursor:default;"
+             onmouseover="this.style.opacity='.75'"
+             onmouseout="this.style.opacity='1'"></div>
+      </div>
+      ${showLbl ? `<div style="font-size:9px;color:var(--grey-400);margin-top:5px;
+                               white-space:nowrap;">${d[labelKey]}</div>` : ''}
+    `;
+    container.appendChild(group);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Jour : afficher label tous les N jours selon la période
+  const period = {{ period }};
+  const everyN = period <= 14 ? 1 : period <= 30 ? 3 : period <= 90 ? 7 : 14;
+  renderChart('daily-chart',   dailyData,   'day',   everyN);
+  renderChart('monthly-chart', monthlyData, 'month', 1);
+});
+</script>
+{% endblock %}

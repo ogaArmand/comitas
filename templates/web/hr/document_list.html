@@ -1,0 +1,194 @@
+{% extends 'web/base.html' %}
+{% block title %}Documents RH — Comitas e-Health{% endblock %}
+{% block page_title %}Documents RH{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:request-document' %}" class="btn btn-outline btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Nouvelle demande
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Documents RH</div>
+    <div class="page-header-sub">Demandes de documents des employés</div>
+  </div>
+</div>
+
+{# ── Onglets statuts ── #}
+<div style="background:var(--grey-100);border-radius:12px;padding:4px;
+            display:inline-flex;gap:2px;margin-bottom:20px;flex-wrap:wrap;">
+  <a href="{% url 'web:hr-doc-list' %}"
+     class="status-tab {% if not request.GET.status %}active{% endif %}"
+     style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;
+            border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;
+            color:{% if not request.GET.status %}var(--grey-900){% else %}var(--grey-500){% endif %};
+            background:{% if not request.GET.status %}white{% else %}transparent{% endif %};
+            box-shadow:{% if not request.GET.status %}var(--shadow-sm){% else %}none{% endif %};">
+    Toutes
+  </a>
+  <a href="?status=pending"
+     style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;
+            border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;
+            color:{% if request.GET.status == 'pending' %}var(--grey-900){% else %}var(--grey-500){% endif %};
+            background:{% if request.GET.status == 'pending' %}white{% else %}transparent{% endif %};
+            box-shadow:{% if request.GET.status == 'pending' %}var(--shadow-sm){% else %}none{% endif %};">
+    <span style="width:7px;height:7px;border-radius:50%;background:var(--warning);display:inline-block;"></span>
+    En attente
+    {% if counts.pending %}<span style="background:var(--warning-light);color:var(--warning);font-size:11px;padding:1px 7px;border-radius:20px;">{{ counts.pending }}</span>{% endif %}
+  </a>
+  <a href="?status=approved"
+     style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;
+            border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;
+            color:{% if request.GET.status == 'approved' %}var(--grey-900){% else %}var(--grey-500){% endif %};
+            background:{% if request.GET.status == 'approved' %}white{% else %}transparent{% endif %};
+            box-shadow:{% if request.GET.status == 'approved' %}var(--shadow-sm){% else %}none{% endif %};">
+    <span style="width:7px;height:7px;border-radius:50%;background:var(--blue);display:inline-block;"></span>
+    Approuvées
+  </a>
+  <a href="?status=generated"
+     style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;
+            border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;
+            color:{% if request.GET.status == 'generated' %}var(--grey-900){% else %}var(--grey-500){% endif %};
+            background:{% if request.GET.status == 'generated' %}white{% else %}transparent{% endif %};
+            box-shadow:{% if request.GET.status == 'generated' %}var(--shadow-sm){% else %}none{% endif %};">
+    <span style="width:7px;height:7px;border-radius:50%;background:var(--success);display:inline-block;"></span>
+    Disponibles
+  </a>
+  <a href="?status=rejected"
+     style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;
+            border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;
+            color:{% if request.GET.status == 'rejected' %}var(--grey-900){% else %}var(--grey-500){% endif %};
+            background:{% if request.GET.status == 'rejected' %}white{% else %}transparent{% endif %};
+            box-shadow:{% if request.GET.status == 'rejected' %}var(--shadow-sm){% else %}none{% endif %};">
+    <span style="width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;"></span>
+    Refusées
+  </a>
+</div>
+
+{# ── Tableau ── #}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th style="width:220px;">Employé</th>
+          <th>Type de document</th>
+          <th>Motif / Détails</th>
+          <th>Demandé le</th>
+          <th>Statut</th>
+          <th style="width:120px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for doc in documents %}
+        <tr style="cursor:pointer;"
+            onclick="window.location='{% url 'web:hr-doc-review' doc.pk %}'">
+
+          <td>
+            <code style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;
+                         {% if doc.doc_type == 'work_certificate' %}color:var(--blue);background:var(--blue-light);
+                         {% elif doc.doc_type == 'first_service_cert' %}color:var(--purple);background:var(--purple-light);
+                         {% elif doc.doc_type == 'absence_auth' %}color:var(--warning);background:var(--warning-light);
+                         {% else %}color:var(--success);background:var(--success-light);{% endif %}">
+              {{ doc.reference }}
+            </code>
+          </td>
+
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="avatar avatar-sm" style="flex-shrink:0;">
+                {{ doc.employee.first_name|first|upper }}{{ doc.employee.last_name|first|upper }}
+              </div>
+              <div>
+                <div style="font-weight:700;color:var(--grey-900);font-size:13px;">
+                  {{ doc.employee.full_name }}
+                </div>
+                <div style="font-size:11px;color:var(--grey-400);">
+                  {{ doc.employee.get_role_display }}
+                </div>
+              </div>
+            </div>
+          </td>
+
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:18px;">{{ doc.doc_type_icon }}</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--grey-900);">
+                  {{ doc.get_doc_type_display }}
+                </div>
+                {% if doc.doc_type == 'absence_auth' and doc.absence_start %}
+                  <div style="font-size:11px;color:var(--grey-400);">
+                    {{ doc.absence_start|date:"d/m" }} → {{ doc.absence_end|date:"d/m/Y" }}
+                    · {{ doc.absence_duration }}j
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+
+          <td>
+            <div style="font-size:12px;color:var(--grey-500);max-width:200px;
+                        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              {{ doc.reason|default:"—" }}
+            </div>
+            {% if doc.review_note %}
+              <div style="font-size:11px;color:var(--blue);margin-top:2px;">
+                Note : {{ doc.review_note|truncatechars:40 }}
+              </div>
+            {% endif %}
+          </td>
+
+          <td>
+            <div style="font-size:13px;font-weight:600;color:var(--grey-900);">
+              {{ doc.created_at|date:"d/m/Y" }}
+            </div>
+            <div style="font-size:11px;color:var(--grey-400);">{{ doc.created_at|time:"H:i" }}</div>
+          </td>
+
+          <td>
+            {% if doc.status == 'pending' %}
+              <span class="badge badge-amber">⏳ En attente</span>
+            {% elif doc.status == 'approved' %}
+              <span class="badge badge-blue">✓ Approuvée</span>
+            {% elif doc.status == 'generated' %}
+              <span class="badge badge-green">📄 Disponible</span>
+            {% elif doc.status == 'rejected' %}
+              <span class="badge badge-red">✕ Refusée</span>
+            {% endif %}
+          </td>
+
+          <td onclick="event.stopPropagation();">
+            <a href="{% url 'web:hr-doc-review' doc.pk %}"
+               class="btn btn-sm {% if doc.status == 'pending' %}btn-primary{% else %}btn-outline{% endif %}">
+              {% if doc.status == 'pending' %}Traiter{% else %}Voir{% endif %}
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="empty-state-title">Aucune demande de document</div>
+              <div class="empty-state-sub">Les demandes des employés apparaîtront ici.</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

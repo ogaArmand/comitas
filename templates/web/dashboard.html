@@ -1,0 +1,438 @@
+{% extends 'web/base.html' %}
+{% block title %}Tableau de bord — Comitas e-Health{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:vitrine' %}?preview=1" class="btn btn-outline btn-sm" target="_blank">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         style="width:14px;height:14px;">
+      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+      <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+    </svg>
+    Voir la vitrine
+  </a>
+  
+  <a href="{% url 'web:appointment-create' %}" class="btn btn-outline btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="3" y="4" width="18" height="18" rx="2"/>
+      <path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>
+    </svg>
+    Nouveau RDV
+  </a>
+  <a href="{% url 'web:patient-create' %}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+    Nouveau patient
+  </a>
+{% endblock %}
+
+{% block content %}
+
+{# ── Hero admin ── #}
+<div style="background:linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 55%, #1E318A 100%);
+            border-radius:var(--radius-xl);padding:28px 32px;margin-bottom:28px;
+            position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(10,13,60,.25);">
+  <div style="position:absolute;inset:0;background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:48px 48px;pointer-events:none;"></div>
+
+  {# Orbe décoratif #}
+  <div style="position:absolute;width:300px;height:300px;border-radius:50%;
+              background:radial-gradient(circle,rgba(204,31,45,.2) 0%,transparent 70%);
+              right:-50px;top:-100px;pointer-events:none;"></div>
+
+  {# ECG décoratif #}
+  <div style="position:absolute;bottom:0;left:0;right:0;height:50px;opacity:.13;overflow:hidden;">
+    <svg viewBox="0 0 1000 50" fill="none" xmlns="http://www.w3.org/2000/svg"
+         style="width:100%;height:100%;" preserveAspectRatio="none">
+      <polyline points="0,25 80,25 100,25 110,5 120,45 130,5 140,45 150,25 250,25 310,25 320,5 330,45 340,5 350,45 360,25 460,25 520,25 530,5 540,45 550,5 560,45 570,25 670,25 730,25 740,5 750,45 760,5 770,45 780,25 880,25 940,25 950,5 960,45 970,5 980,45 990,25 1000,25"
+        stroke="white" stroke-width="1.5" fill="none"/>
+    </svg>
+  </div>
+
+  <div style="position:relative;z-index:1;display:flex;align-items:center;
+              justify-content:space-between;flex-wrap:wrap;gap:16px;">
+    <div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+                  color:rgba(255,255,255,.4);margin-bottom:8px;">Administration</div>
+      <div style="font-family:var(--serif);font-size:28px;font-weight:700;color:white;
+                  letter-spacing:-.02em;line-height:1;margin-bottom:6px;">
+        Bonjour, {{ request.user.first_name }} 👋
+      </div>
+      <div style="font-size:13px;color:rgba(255,255,255,.55);">
+        {% now "l d F Y" %} · Vue d'ensemble de la plateforme
+      </div>
+    </div>
+
+    {# Stats rapides dans le hero #}
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);
+                  min-width:90px;">
+        <div style="font-family:var(--serif);font-size:22px;font-weight:700;color:white;">
+          {{ total_patients }}
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;
+                    text-transform:uppercase;letter-spacing:.08em;">Patients</div>
+      </div>
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);
+                  min-width:90px;">
+        <div style="font-family:var(--serif);font-size:22px;font-weight:700;color:#FFD87A;">
+          {{ today_appointments }}
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;
+                    text-transform:uppercase;letter-spacing:.08em;">RDV/jour</div>
+      </div>
+      {% if revenue_month is not None %}
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);
+                  min-width:90px;">
+        <div style="font-family:var(--serif);font-size:22px;font-weight:700;color:#7DFFD4;">
+          {{ revenue_month|floatformat:0 }}
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;
+                    text-transform:uppercase;letter-spacing:.08em;">FCFA</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{# ── Alerte urgences ── #}
+{% if urgent_pending %}
+<div class="alert alert-danger" style="margin-bottom:24px;">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" style="flex-shrink:0;">
+    <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+    <line x1="12" y1="9" x2="12" y2="13"/>
+    <line x1="12" y1="17" x2="12.01" y2="17"/>
+  </svg>
+  <div style="flex:1;">
+    <strong>{{ urgent_pending }} intervention{{ urgent_pending|pluralize }}
+    urgente{{ urgent_pending|pluralize }}</strong>
+    en attente de prise en charge.
+  </div>
+  <a href="{% url 'web:appointments' %}?status=pending"
+     class="btn btn-danger btn-sm">Traiter →</a>
+</div>
+{% endif %}
+
+{# ── Métriques ── #}
+<div class="metrics-grid" style="margin-bottom:24px;">
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Patients actifs</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.8">
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/>
+          <path d="M16 3.13a4 4 0 010 7.75M21 21v-2a4 4 0 00-3-3.87"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ total_patients }}</div>
+    <div class="metric-sub up">Base patients totale</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">RDV aujourd'hui</span>
+      <div class="metric-icon" style="background:#FFF8EC;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <path d="M16 2v4M8 2v4M3 10h18"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ today_appointments }}</div>
+    <div class="metric-sub" style="color:var(--warning);">
+      {% if home_visits_today %}{{ home_visits_today }} à domicile{% else %}Aucun déplacement{% endif %}
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Consultations / mois</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ consultations_month }}</div>
+    <div class="metric-sub up">Ce mois-ci</div>
+  </div>
+
+  <div class="metric-card {% if urgent_pending %}red{% endif %}">
+    <div class="metric-top">
+      <span class="metric-label">Urgences en attente</span>
+      <div class="metric-icon" style="background:var(--red-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value"
+         style="{% if urgent_pending %}color:var(--red);{% endif %}">
+      {{ urgent_pending }}
+    </div>
+    <div class="metric-sub {% if urgent_pending %}down{% else %}up{% endif %}">
+      {% if urgent_pending %}⚠ À traiter immédiatement{% else %}✓ Aucune urgence{% endif %}
+    </div>
+  </div>
+
+  {% if revenue_month is not None %}
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Revenus du mois</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.8">
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;">{{ revenue_month|floatformat:0 }}</div>
+    <div class="metric-sub up">FCFA encaissés</div>
+  </div>
+  {% endif %}
+
+</div>
+
+{# ── Grille principale ── #}
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  {# RDV du jour #}
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                padding:18px 22px;border-bottom:1px solid var(--grey-200);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:32px;height:32px;background:var(--navy-pale);border-radius:8px;
+                    display:flex;align-items:center;justify-content:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="var(--navy)" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+        </div>
+        <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+          Rendez-vous du jour
+        </span>
+        {% if today_appointments %}
+          <span class="badge badge-blue">{{ today_appointments }}</span>
+        {% endif %}
+      </div>
+      <a href="{% url 'web:appointments' %}" class="btn btn-ghost btn-sm">Voir tout →</a>
+    </div>
+
+    {% if today_appointments_list %}
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr><th>Patient</th><th>Type</th><th>Heure</th><th>Statut</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for appt in today_appointments_list %}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="avatar avatar-sm">
+                  {% if appt.patient %}
+                    {{ appt.patient.first_name|first|upper }}{{ appt.patient.last_name|first|upper }}
+                  {% else %}?{% endif %}
+                </div>
+                <div>
+                  <div style="font-weight:600;color:var(--navy);">
+                    {% if appt.patient %}{{ appt.patient.full_name }}{% else %}En attente{% endif %}
+                  </div>
+                  <div style="font-size:11px;color:var(--grey-400);">
+                    {% if appt.doctor %}Dr. {{ appt.doctor.get_full_name }}{% else %}Non attribué{% endif %}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td style="font-size:12px;color:var(--grey-500);">
+              {{ appt.get_appt_type_display }}
+            </td>
+            <td><strong style="color:var(--navy);">{{ appt.scheduled_at|time:"H:i" }}</strong></td>
+            <td>
+              {% if appt.status == 'confirmed' %}<span class="badge badge-green">Confirmé</span>
+              {% elif appt.status == 'pending' %}<span class="badge badge-amber">En attente</span>
+              {% elif appt.status == 'cancelled' %}<span class="badge badge-red">Annulé</span>
+              {% elif appt.status == 'done' %}<span class="badge badge-grey">Terminé</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{% url 'web:appointment-assign' appt.pk %}"
+                 class="btn btn-ghost btn-xs">→</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:36px;">
+      <div class="empty-state-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <path d="M16 2v4M8 2v4M3 10h18"/>
+        </svg>
+      </div>
+      <div class="empty-state-title">Aucun RDV aujourd'hui</div>
+      <div class="empty-state-sub">Profitez-en pour planifier la semaine.</div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# Derniers patients #}
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                padding:18px 22px;border-bottom:1px solid var(--grey-200);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:32px;height:32px;background:var(--success-light);border-radius:8px;
+                    display:flex;align-items:center;justify-content:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="var(--success)" stroke-width="2">
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/>
+          </svg>
+        </div>
+        <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+          Derniers patients
+        </span>
+      </div>
+      <a href="{% url 'web:patients' %}" class="btn btn-ghost btn-sm">Voir tout →</a>
+    </div>
+
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr><th>Patient</th><th>Réf.</th><th>Commune</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for p in recent_patients %}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="avatar avatar-sm">
+                  {{ p.first_name|first|upper }}{{ p.last_name|first|upper }}
+                </div>
+                <div>
+                  <div style="font-weight:600;color:var(--navy);">{{ p.full_name }}</div>
+                  <div style="font-size:11px;color:var(--grey-400);">
+                    {{ p.age }} ans · {{ p.get_gender_display }}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <code style="font-size:11px;color:var(--grey-500);background:var(--grey-100);
+                           padding:2px 6px;border-radius:4px;">{{ p.reference }}</code>
+            </td>
+            <td style="color:var(--grey-500);font-size:13px;">{{ p.commune|default:"—" }}</td>
+            <td>
+              <a href="{% url 'web:patient-detail' p.pk %}" class="btn btn-ghost btn-xs">→</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--grey-400);">
+            Aucun patient récent
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+{# ── Factures en attente ── #}
+{% if pending_invoices is not None %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="display:flex;align-items:center;justify-content:space-between;
+              padding:18px 22px;border-bottom:1px solid var(--grey-200);">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:32px;height:32px;background:var(--red-light);border-radius:8px;
+                  display:flex;align-items:center;justify-content:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="var(--red)" stroke-width="2">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <path d="M14 2v6h6M16 13H8M16 17H8"/>
+        </svg>
+      </div>
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Factures en attente
+      </span>
+      {% if pending_invoices %}
+        <span class="badge badge-red">
+          {{ pending_invoices|length }} non payée{{ pending_invoices|length|pluralize }}
+        </span>
+      {% endif %}
+    </div>
+    <a href="{% url 'web:invoices' %}?status=pending" class="btn btn-ghost btn-sm">Voir tout →</a>
+  </div>
+
+  {% if pending_invoices %}
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr><th>Référence</th><th>Patient</th><th>Montant</th><th>Émise le</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for inv in pending_invoices %}
+        <tr>
+          <td>
+            <code style="font-size:11px;color:var(--navy);background:var(--navy-pale);
+                         padding:3px 8px;border-radius:4px;font-weight:700;">
+              {{ inv.reference }}
+            </code>
+          </td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="avatar avatar-sm">
+                {{ inv.patient.first_name|first|upper }}{{ inv.patient.last_name|first|upper }}
+              </div>
+              <strong style="color:var(--navy);">{{ inv.patient.full_name }}</strong>
+            </div>
+          </td>
+          <td>
+            <span style="font-weight:700;color:var(--navy);font-size:14px;">
+              {{ inv.total|floatformat:0 }}
+            </span>
+            <span style="font-size:11px;color:var(--grey-400);"> FCFA</span>
+          </td>
+          <td style="color:var(--grey-400);font-size:12px;">{{ inv.created_at|date:"d/m/Y" }}</td>
+          <td>
+            <a href="{% url 'web:invoice-detail' inv.pk %}" class="btn btn-primary btn-sm">
+              Voir la facture
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:32px;">
+    <div class="empty-state-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <div class="empty-state-title">Toutes les factures sont à jour</div>
+    <div class="empty-state-sub">Aucun paiement en attente.</div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ consultation.reference }} — Comitas e-Health{% endblock %}
+{% block page_title %}
+  <div style="display:flex;align-items:center;gap:10px;">
+    <a href="{% url 'web:consultations' %}" style="color:var(--text-muted);text-decoration:none;font-weight:400;">Consultations</a>
+    <span style="color:var(--border);">/</span>
+    {{ consultation.reference }}
+  </div>
+{% endblock %}
+
+{% block topbar_actions %}
+  {% if consultation.prescription %}
+    <a href="{% url 'web:prescription-detail' consultation.prescription.pk %}" class="btn btn-outline btn-sm">Ordonnance</a>
+  {% endif %}
+  {% if consultation.invoice %}
+    <a href="{% url 'web:invoice-detail' consultation.invoice.pk %}" class="btn btn-outline btn-sm">Facture</a>
+  {% endif %}
+  <button onclick="window.print()" class="btn btn-outline btn-sm">Imprimer</button>
+{% endblock %}
+
+{% block content %}
+
+<!-- En-tête -->
+<div class="card" style="margin-bottom:20px;background:var(--blue);border-color:transparent;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+    <div>
+      <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:4px;">CONSULTATION</div>
+      <div style="font-size:20px;font-weight:600;color:#fff;">{{ consultation.reference }}</div>
+      <div style="font-size:13px;color:rgba(255,255,255,.7);margin-top:4px;">
+        {{ consultation.consulted_at|date:"l d F Y à H:i" }}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:13px;color:rgba(255,255,255,.7);">Patient</div>
+      <div style="font-size:15px;font-weight:600;color:#fff;margin-top:2px;">
+        <a href="{% url 'web:patient-detail' consultation.patient.pk %}"
+           style="color:#fff;text-decoration:none;">{{ consultation.patient.full_name }}</a>
+      </div>
+      <div style="font-size:12px;color:rgba(255,255,255,.6);">{{ consultation.patient.reference }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px;">
+
+  <!-- Clinique -->
+  <div class="card">
+    <div class="card-title">Informations cliniques</div>
+    <div style="margin-bottom:14px;">
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Motif de consultation</div>
+      <div style="font-weight:500;">{{ consultation.chief_complaint }}</div>
+    </div>
+    {% if consultation.clinical_notes %}
+    <div style="margin-bottom:14px;">
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Notes cliniques</div>
+      <div style="font-size:13px;line-height:1.6;">{{ consultation.clinical_notes|linebreaks }}</div>
+    </div>
+    {% endif %}
+    {% if consultation.diagnosis %}
+    <div style="margin-bottom:14px;">
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Diagnostic</div>
+      <div style="font-weight:500;color:var(--blue);">{{ consultation.diagnosis }}</div>
+    </div>
+    {% endif %}
+    {% if consultation.treatment_plan %}
+    <div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Plan de traitement</div>
+      <div style="font-size:13px;line-height:1.6;">{{ consultation.treatment_plan|linebreaks }}</div>
+    </div>
+    {% endif %}
+    <div style="padding-top:14px;border-top:0.5px solid var(--border);margin-top:14px;font-size:12px;color:var(--text-muted);">
+      Médecin : <strong>{{ consultation.doctor.full_name|default:"—" }}</strong>
+    </div>
+  </div>
+
+  <!-- Signes vitaux -->
+  <div class="card">
+    <div class="card-title">Signes vitaux</div>
+    {% if consultation.vital_signs %}
+      {% with v=consultation.vital_signs %}
+      <div class="vitals-grid" style="margin-bottom:12px;">
+        <div class="vital-box">
+          <div class="vital-label">Tension</div>
+          <div class="vital-value {% if v.systolic_bp > 140 %}vital-alert{% elif v.systolic_bp > 130 %}vital-warn{% else %}vital-ok{% endif %}">
+            {{ v.blood_pressure|default:"—" }}
+          </div>
+          <div class="vital-unit">mmHg</div>
+        </div>
+        <div class="vital-box">
+          <div class="vital-label">Fréq. cardiaque</div>
+          <div class="vital-value {% if v.heart_rate > 100 or v.heart_rate < 60 %}vital-warn{% else %}vital-ok{% endif %}">
+            {{ v.heart_rate|default:"—" }}
+          </div>
+          <div class="vital-unit">bpm</div>
+        </div>
+        <div class="vital-box">
+          <div class="vital-label">Température</div>
+          <div class="vital-value {% if v.temperature > 38 %}vital-alert{% else %}vital-ok{% endif %}">
+            {{ v.temperature|default:"—" }}
+          </div>
+          <div class="vital-unit">°C</div>
+        </div>
+        <div class="vital-box">
+          <div class="vital-label">SpO2</div>
+          <div class="vital-value {% if v.spo2 < 95 %}vital-alert{% else %}vital-ok{% endif %}">
+            {{ v.spo2|default:"—" }}
+          </div>
+          <div class="vital-unit">%</div>
+        </div>
+        <div class="vital-box">
+          <div class="vital-label">Glycémie</div>
+          <div class="vital-value {% if v.blood_glucose > 1.26 %}vital-warn{% else %}vital-ok{% endif %}">
+            {{ v.blood_glucose|default:"—" }}
+          </div>
+          <div class="vital-unit">g/L</div>
+        </div>
+        <div class="vital-box">
+          <div class="vital-label">Poids</div>
+          <div class="vital-value">{{ v.weight_kg|default:"—" }}</div>
+          <div class="vital-unit">kg</div>
+        </div>
+        <div class="vital-box">
+          <div class="vital-label">Taille</div>
+          <div class="vital-value">{{ v.height_cm|default:"—" }}</div>
+          <div class="vital-unit">cm</div>
+        </div>
+        <div class="vital-box">
+          <div class="vital-label">IMC</div>
+          <div class="vital-value {% if v.bmi > 30 %}vital-alert{% elif v.bmi > 25 %}vital-warn{% else %}vital-ok{% endif %}">
+            {{ v.bmi|default:"—" }}
+          </div>
+          <div class="vital-unit">kg/m²</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);">
+        Enregistré le {{ v.recorded_at|date:"d/m/Y à H:i" }}
+      </div>
+      {% endwith %}
+    {% else %}
+      <div style="color:var(--text-muted);font-size:13px;">Aucun signe vital enregistré</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Prescription -->
+{% if consultation.prescription %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title">
+    Ordonnance — {{ consultation.prescription.reference }}
+    <a href="{% url 'web:prescription-detail' consultation.prescription.pk %}" class="btn btn-outline btn-sm">Voir / Imprimer</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Médicament</th><th>Posologie</th><th>Durée</th><th>Instructions</th></tr>
+      </thead>
+      <tbody>
+        {% for item in consultation.prescription.items.all %}
+        <tr>
+          <td style="color:var(--text-muted);font-size:12px;">{{ forloop.counter }}</td>
+          <td style="font-weight:500;">{{ item.medication }}</td>
+          <td><span class="badge badge-blue">{{ item.dosage }}</span></td>
+          <td><span class="badge badge-green">{{ item.duration }}</span></td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ item.instructions|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if consultation.prescription.instructions %}
+    <div style="margin-top:12px;padding:12px;background:var(--amber-light);border-radius:8px;font-size:13px;color:#412402;">
+      <strong>Instructions générales :</strong> {{ consultation.prescription.instructions }}
+    </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Facture liée -->
+{% if consultation.invoice %}
+<div class="card">
+  <div class="card-title">
+    Facture liée — {{ consultation.invoice.reference }}
+    <a href="{% url 'web:invoice-detail' consultation.invoice.pk %}" class="btn btn-outline btn-sm">Voir facture</a>
+  </div>
+  <div style="display:flex;gap:24px;align-items:center;">
+    <div>
+      <div style="font-size:11px;color:var(--text-muted);">Total</div>
+      <div style="font-size:20px;font-weight:600;color:var(--blue);">{{ consultation.invoice.total|floatformat:0 }} FCFA</div>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--text-muted);">Statut</div>
+      {% if consultation.invoice.status == 'paid' %}
+        <span class="badge badge-green">Payée</span>
+      {% else %}
+        <span class="badge badge-amber">En attente</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends 'web/base.html' %}
+{% block title %}Nouvelle facture — Comitas e-Health{% endblock %}
+{% block page_title %}Nouvelle facture{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:invoices' %}" class="btn btn-outline btn-sm">← Retour</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;">
+
+  {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+
+  <!-- Étape 1 : Sélection patient -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">Étape 1 — Sélectionner un patient</div>
+    <form method="get">
+      <div style="display:flex;gap:10px;align-items:flex-end;">
+        <div class="form-group" style="flex:1;margin:0;">
+          <label>Patient *</label>
+          <select name="patient" onchange="this.form.submit()">
+            <option value="">-- Sélectionner un patient --</option>
+            {% for p in patients %}
+              <option value="{{ p.pk }}"
+                {% if selected_patient == p.pk|stringformat:'s' %}selected{% endif %}>
+                {{ p.full_name }} — {{ p.reference }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  {% if selected_patient and consultations is not None %}
+
+    {% if not consultations %}
+      <div class="alert alert-danger">
+        Ce patient n'a pas de consultation sans facture. Créez d'abord une consultation.
+      </div>
+    {% else %}
+
+    <!-- Étape 2 : Formulaire complet -->
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="patient" value="{{ selected_patient }}">
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">Étape 2 — Consultation liée</div>
+        <div class="form-group">
+          <label>Sélectionner une consultation *</label>
+          <select name="consultation" required>
+            <option value="">-- Choisir une consultation --</option>
+            {% for c in consultations %}
+              <option value="{{ c.pk }}">
+                {{ c.reference }} — {{ c.chief_complaint }} ({{ c.consulted_at|date:"d/m/Y" }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">
+          Étape 3 — Prestations
+          <button type="button" onclick="addLine()" class="btn btn-outline btn-sm">+ Ajouter</button>
+        </div>
+
+        <!-- Raccourcis -->
+        <div style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px;">
+          <span style="font-size:12px;color:var(--text-muted);align-self:center;">Ajouter :</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addLine('Consultation médicale', 15000)">Consultation — 15 000 F</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addLine('Téléconsultation', 12000)">Téléconsultation — 12 000 F</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addLine('Visite à domicile', 25000)">Domicile — 25 000 F</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addLine('Prise de signes vitaux', 5000)">Signes vitaux — 5 000 F</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addLine('Ordonnance électronique', 2000)">Ordonnance — 2 000 F</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addLine('Frais de dossier', 3000)">Dossier — 3 000 F</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addLine('Radiographie', 20000)">Radiographie — 20 000 F</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addLine('Échographie', 35000)">Échographie — 35 000 F</button>
+        </div>
+
+        <!-- En-tête tableau -->
+        <div style="display:grid;grid-template-columns:1fr 80px 140px 36px;gap:8px;margin-bottom:6px;padding:0 4px;">
+          <span style="font-size:11px;color:var(--text-muted);font-weight:600;">Description</span>
+          <span style="font-size:11px;color:var(--text-muted);font-weight:600;text-align:center;">Qté</span>
+          <span style="font-size:11px;color:var(--text-muted);font-weight:600;">Prix unit. (FCFA)</span>
+          <span></span>
+        </div>
+
+        <div id="lines">
+          <div class="invoice-line" style="display:grid;grid-template-columns:1fr 80px 140px 36px;gap:8px;margin-bottom:8px;align-items:center;">
+            <input type="text" name="description[]" placeholder="Ex: Consultation médicale" required>
+            <input type="number" name="quantity[]" value="1" min="1" style="text-align:center;" onchange="calcTotal()">
+            <input type="number" name="unit_price[]" placeholder="15000" min="0" onchange="calcTotal()" required>
+            <button type="button" onclick="removeLine(this)" style="padding:6px;border:0.5px solid var(--border);border-radius:6px;background:transparent;cursor:pointer;color:var(--danger);font-size:14px;">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">Étape 4 — Options & total</div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>TVA (%)</label>
+            <input type="number" name="tax_rate" value="18" min="0" max="100" step="0.5" onchange="calcTotal()">
+          </div>
+          <div class="form-group">
+            <label>Remise (FCFA)</label>
+            <input type="number" name="discount" value="0" min="0" onchange="calcTotal()">
+          </div>
+          <div class="form-group">
+            <label>Date d'échéance</label>
+            <input type="date" name="due_date">
+          </div>
+          <div class="form-group">
+            <label>Notes</label>
+            <input type="text" name="notes" placeholder="Note optionnelle...">
+          </div>
+        </div>
+
+        <!-- Total -->
+        <div style="margin-top:12px;padding:16px;background:var(--blue-light);border-radius:var(--radius);">
+          <div style="display:flex;justify-content:flex-end;">
+            <div style="width:260px;">
+              <div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
+                <span style="color:var(--text-muted);">Sous-total</span>
+                <span id="subtotal">0 FCFA</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
+                <span style="color:var(--text-muted);">TVA</span>
+                <span id="tax">0 FCFA</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
+                <span style="color:var(--text-muted);">Remise</span>
+                <span id="disc">0 FCFA</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:600;padding:10px 0 0;border-top:0.5px solid var(--border);margin-top:6px;">
+                <span>Total à payer</span>
+                <span id="total" style="color:var(--blue);">0 FCFA</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <a href="{% url 'web:invoices' %}" class="btn btn-outline">Annuler</a>
+        <button type="submit" class="btn btn-primary">Émettre la facture</button>
+      </div>
+    </form>
+
+    {% endif %}
+  {% endif %}
+
+</div>
+
+{% block extra_js %}
+<script>
+function fmt(n) {
+  return Math.round(n).toLocaleString('fr-FR') + ' FCFA';
+}
+
+function calcTotal() {
+  let sub = 0;
+  document.querySelectorAll('.invoice-line').forEach(line => {
+    const qty   = parseFloat(line.querySelector('input[name="quantity[]"]').value) || 0;
+    const price = parseFloat(line.querySelector('input[name="unit_price[]"]').value) || 0;
+    sub += qty * price;
+  });
+  const taxRate = parseFloat(document.querySelector('input[name="tax_rate"]')?.value) || 0;
+  const disc    = parseFloat(document.querySelector('input[name="discount"]')?.value) || 0;
+  const taxAmt  = sub * taxRate / 100;
+  const total   = sub + taxAmt - disc;
+
+  document.getElementById('subtotal').textContent = fmt(sub);
+  document.getElementById('tax').textContent      = fmt(taxAmt);
+  document.getElementById('disc').textContent     = fmt(disc);
+  document.getElementById('total').textContent    = fmt(total);
+}
+
+function addLine(desc = '', price = 0) {
+  const div = document.createElement('div');
+  div.className = 'invoice-line';
+  div.style = 'display:grid;grid-template-columns:1fr 80px 140px 36px;gap:8px;margin-bottom:8px;align-items:center;';
+  div.innerHTML = `
+    <input type="text" name="description[]" value="${desc}" placeholder="Description" required>
+    <input type="number" name="quantity[]" value="1" min="1" style="text-align:center;" onchange="calcTotal()">
+    <input type="number" name="unit_price[]" value="${price}" placeholder="0" min="0" onchange="calcTotal()" required>
+    <button type="button" onclick="removeLine(this)" style="padding:6px;border:0.5px solid var(--border);border-radius:6px;background:transparent;cursor:pointer;color:var(--danger);font-size:14px;">✕</button>
+  `;
+  document.getElementById('lines').appendChild(div);
+  calcTotal();
+}
+
+function removeLine(btn) {
+  const lines = document.querySelectorAll('.invoice-line');
+  if (lines.length > 1) {
+    btn.closest('.invoice-line').remove();
+    calcTotal();
+  }
+}
+
+calcTotal();
+</script>
+{% endblock %}
+{% endblock %}

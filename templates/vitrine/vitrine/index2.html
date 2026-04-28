@@ -1,0 +1,378 @@
+{% extends 'vitrine/base.html' %}
+
+{% block title %}Comitas e-Health — Télémédecine 360°{% endblock %}
+
+{% block content %}
+<section class="hero" id="accueil">
+    <div class="hero-grid">
+        <div class="hero-copy fade-up visible">
+            <div class="hero-badge">
+                <span class="hero-badge-dot"></span>
+                La télémédecine 360°
+            </div>
+
+            <h1 class="hero-title">
+                Une santé <span class="accent">fiable</span>,<br>
+                <span class="light">rapide</span> et connectée<br>
+                pour tous.
+            </h1>
+
+            <p class="hero-text">
+                Comitas e-Health met la technologie au service de votre bien-être avec une expérience moderne,
+                rassurante et professionnelle. Téléconsultation, services médicaux et équipement médical réunis
+                dans un même écosystème digital.
+            </p>
+
+            <div class="hero-actions">
+                <a href="#produit" class="btn btn-primary">Découvrir la plateforme</a>
+                <a href="#services" class="btn btn-soft">Voir nos services</a>
+            </div>
+
+            <div class="hero-metrics">
+                <div class="metric-card">
+                    <div class="metric-value">360°</div>
+                    <div class="metric-label">Approche globale des soins</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">24/7</div>
+                    <div class="metric-label">Disponibilité continue</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">+48</div>
+                    <div class="metric-label">Médecins partenaires</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">98%</div>
+                    <div class="metric-label">Satisfaction des patients</div>
+                </div>
+                            </div>
+        </div>
+
+        <div class="hero-visual fade-up visible">
+            <div class="orbital">
+                <div class="orbital-center">
+                    <div class="orbital-logo"><span>Comitas</span> e-Health</div>
+                    <div class="orbital-number">360°</div>
+                    <div class="orbital-sub">Connexion · Services médicaux · Équipement médical</div>
+                </div>
+
+                <div class="orb-label blue">Équipement médical</div>
+                <div class="orb-label red">Connexions fiables</div>
+                <div class="orb-label grey">Services médicaux</div>
+            </div>
+
+            <div class="floating-card card-doctor">
+                <div class="mini-label">Prochaine disponibilité</div>
+                <div class="doctor-row">
+                    <div class="avatar">AK</div>
+                                       <div>
+                        <div class="doctor-name">Dr. Koné Aminata</div>
+                        <div class="doctor-spec">Médecin généraliste</div>
+                    </div>
+                </div>
+                <div class="availability">Disponible aujourd'hui</div>
+                <div class="slots">
+                    <div class="slot">09h00</div>
+                    <div class="slot active">10h30</div>
+                    <div class="slot">14h00</div>
+                    <div class="slot">16h30</div>
+                </div>
+                <a href="{% url 'web:login' %}" class="btn btn-primary" style="width:100%;">Prendre rendez-vous</a>
+            </div>
+
+            <div class="floating-card card-signal">
+                <div class="mini-label">Suivi médical en temps réel</div>
+                <div class="vitals">
+                    <div class="vital-box"><span>TA</span><strong>120/80</strong></div>
+                    <div class="vital-box"><span>FC</span><strong>72 bpm</strong></div>
+                    <div class="vital-box"><span>SpO2</span><strong>98%</strong></div>
+                </div>
+            </div>
+        </div>
+            </div>
+</section>
+
+<div class="trust-bar">
+    <div class="trust-grid">
+        <div class="trust-item fade-up">
+            <div class="trust-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+                <h3>Données sécurisées</h3>
+                <p>Des accès protégés et un environnement fiable pour les patients et les professionnels.</p>
+            </div>
+        </div>
+        <div class="trust-item fade-up">
+            <div class="trust-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+            </div>
+            <div>
+                <h3>Réponse rapide</h3>
+                <p>Prise en charge accélérée pour une expérience plus fluide et plus rassurante.</p>
+            </div>
+        </div>
+                <div class="trust-item fade-up">
+            <div class="trust-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 8-4-16-3 8H2"/></svg>
+            </div>
+            <div>
+                <h3>Suivi continu</h3>
+                <p>Mesures, ordonnances, rendez-vous et alertes réunis dans un même parcours de soin.</p>
+            </div>
+        </div>
+        <div class="trust-item fade-up">
+            <div class="trust-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <div>
+                <h3>Plateforme unique</h3>
+                <p>Une seule interface pour consulter, organiser, suivre et piloter toute l'activité.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="section" id="services">
+    <div class="container">
+        <div class="section-kicker">Nos services</div>
+        <h2 class="section-title">Une offre médicale <span class="accent">plus séduisante</span>, plus claire et plus efficace.</h2>
+        <p class="section-subtitle">
+            Votre image de marque repose sur trois couleurs fortes. Nous les utilisons ici pour créer un site premium,
+            rassurant et moderne, parfaitement adapté à la télémédecine.
+        </p>
+
+        <div class="services-grid">
+            <article class="service-card fade-up">
+                <div class="service-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8"/><path d="M12 18v3"/></svg>
+                </div>
+                <h3>Téléconsultation</h3>
+                <p>Consultez un médecin à distance depuis votre téléphone, tablette ou ordinateur, dans une interface simple et rassurante.</p>
+                <a class="service-link" href="#produit">Découvrir</a>
+                            </article>
+
+            <article class="service-card fade-up">
+                <div class="service-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.8"/></svg>
+                </div>
+                <h3>Visite à domicile</h3>
+                <p>Offrez une prise en charge de proximité avec déplacement à domicile pour soins, suivi et actes de terrain.</p>
+                <a class="service-link" href="#produit">Découvrir</a>
+            </article>
+
+            <article class="service-card fade-up">
+                <div class="service-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 8-4-16-3 8H2"/></svg>
+                </div>
+                <h3>Suivi chronique</h3>
+                <p>Centralisez les constantes, rappels et alertes afin de suivre les patients sur le long terme avec précision.</p>
+                <a class="service-link" href="#produit">Découvrir</a>
+            </article>
+
+            <article class="service-card fade-up">
+                <div class="service-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                </div>
+                               <h3>Ordonnances & dossier</h3>
+                <p>Regroupez les prescriptions, comptes rendus et historiques dans un espace digital propre et professionnel.</p>
+                <a class="service-link" href="#produit">Découvrir</a>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="section section-alt">
+    <div class="container about-grid">
+        <div class="about-panel fade-up">
+            <h3>Comitas e-Health 360°</h3>
+            <p>
+                Cette version de la vitrine reprend les trois couleurs de votre image de marque pour créer une présence web plus forte.
+                Le bleu rassure, le rouge attire l'attention sur les actions, et le gris équilibre l'ensemble avec une touche institutionnelle.
+            </p>
+
+            <div class="about-bullets">
+                <div class="about-bullet"><span>1</span><span>Une image plus premium et plus moderne</span></div>
+                <div class="about-bullet"><span>2</span><span>Une hiérarchie visuelle plus nette</span></div>
+                <div class="about-bullet"><span>3</span><span>Une meilleure mise en valeur du bouton Connexion</span></div>
+            </div>
+                    </div>
+
+        <div class="feature-grid">
+            <div class="feature-card fade-up">
+                <h4>Couleurs cohérentes</h4>
+                <p>La palette bleue, rouge et grise est utilisée avec équilibre sur toute la page pour renforcer votre identité.</p>
+            </div>
+            <div class="feature-card fade-up">
+                <h4>Sections aérées</h4>
+                <p>Les espaces, ombres et cartes améliorent le confort visuel et donnent un rendu plus professionnel.</p>
+            </div>
+            <div class="feature-card fade-up">
+                <h4>Approche responsive</h4>
+                <p>Le design s'adapte aux écrans mobiles et tablettes afin d'offrir une expérience homogène partout.</p>
+            </div>
+            <div class="feature-card fade-up">
+                <h4>Connexion valorisée</h4>
+                <p>Le parcours vers la plateforme métier est visible dès l'entête et reste accessible sur toute la page.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="produit">
+    <div class="container">
+        <div class="section-kicker">Comment ça marche</div>
+        <h2 class="section-title">Une expérience simple, <span class="accent">fluide</span> et élégante.</h2>
+        <p class="section-subtitle">
+            Le parcours utilisateur a été pensé pour rassurer dès le premier contact et faciliter l'accès à la plateforme.
+        </p>
+
+        <div class="steps-grid">
+            <div class="steps-list" id="steps-list">
+                <article class="step-item active fade-up" data-step="1">
+                    <div class="step-number">1</div>
+                    <div>
+                        <h3>Créer un compte</h3>
+                        <p>Le patient ou le professionnel accède à la plateforme via une interface simple et bien structurée.</p>
+                    </div>
+                </article>
+                <article class="step-item fade-up" data-step="2">
+                    <div class="step-number">2</div>
+                    <div>
+                        <h3>Choisir un service</h3>
+                        <p>Téléconsultation, visite à domicile, suivi, coordination ou accès à l'équipement médical.</p>
+                    </div>
+                                   </article>
+                <article class="step-item fade-up" data-step="3">
+                    <div class="step-number">3</div>
+                    <div>
+                        <h3>Traiter la demande</h3>
+                        <p>Les professionnels prennent en charge la consultation, la mission ou le suivi dans un espace dédié.</p>
+                    </div>
+                </article>
+                <article class="step-item fade-up" data-step="4">
+                    <div class="step-number">4</div>
+                    <div>
+                        <h3>Assurer le suivi</h3>
+                        <p>Ordonnances, constantes, rappels et historique restent accessibles dans un environnement sécurisé.</p>
+                    </div>
+                </article>
+            </div>
+
+            <div class="steps-visual fade-up">
+                <div class="app-window">
+                    <div class="window-top"><span></span><span></span><span></span></div>
+                    <div class="visual-stack">
+                        <div class="visual-block">
+                                                       <div class="visual-label">Rendez-vous confirmé</div>
+                            <div class="visual-main">Dr. Yao Kouadio · Demain à 10h30</div>
+                        </div>
+                        <div class="visual-block">
+                            <div class="visual-label">Suivi des constantes</div>
+                            <div class="visual-main">TA : 120/80 · FC : 72 bpm · SpO2 : 98%</div>
+                        </div>
+                        <div class="visual-block">
+                            <div class="visual-label">Ordonnance électronique</div>
+                            <div class="visual-main">Paracétamol 500 mg · Amoxicilline 1 g · Suivi sur 5 jours</div>
+                        </div>
+                        <div class="visual-block">
+                            <div class="visual-label">Mission terrain</div>
+                            <div class="visual-main">Agent médical en route · Arrivée estimée dans 18 min</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<section class="section section-alt">
+    <div class="container">
+        <div class="section-kicker">Chiffres clés</div>
+        <h2 class="section-title">Des indicateurs qui renforcent la <span class="accent">confiance</span>.</h2>
+        <p class="section-subtitle">Présentez vos performances de manière sobre, moderne et très visuelle.</p>
+
+        <div class="numbers-grid">
+            <div class="number-card fade-up"><strong>1 200<span>+</span></strong><p>Patients actifs</p></div>
+            <div class="number-card fade-up"><strong>48</strong><p>Médecins partenaires</p></div>
+            <div class="number-card fade-up"><strong>5 400<span>+</span></strong><p>Consultations réalisées</p></div>
+            <div class="number-card fade-up"><strong>&lt; 30<span>min</span></strong><p>Temps moyen de réponse</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="actualites">
+    <div class="container">
+        <div class="section-kicker">Actualités</div>
+        <h2 class="section-title">Une vitrine qui valorise aussi vos <span class="accent">avancées</span>.</h2>
+        <p class="section-subtitle">Vous pouvez publier ici vos annonces, innovations, partenariats et actions de santé publique.</p>
+
+        <div class="news-grid">
+            <article class="news-featured fade-up">
+                <div class="news-cover">
+                    <div class="news-chip">À la une</div>
+                </div>
+                <div class="news-body">
+                    <div class="news-date">15 Avril 2026</div>
+                    <h3 class="news-title">Comitas e-Health renforce sa plateforme 360° pour un accès plus rapide aux soins médicaux</h3>
+                    <p class="news-text">Nouvelle expérience digitale, meilleure prise en charge, interface plus moderne et plus rassurante pour les patients comme pour les professionnels de santé.</p>
+                </div>
+            </article>
+
+            <div class="news-list">
+                <article class="news-list-card fade-up">
+                    <div class="news-date">3 Avril 2026</div>
+                    <h3>Extension du service de visite à domicile dans plusieurs zones d'Abidjan</h3>
+                </article>
+                                <article class="news-list-card fade-up">
+                    <div class="news-date">20 Mars 2026</div>
+                    <h3>De nouveaux médecins spécialistes rejoignent l'écosystème Comitas e-Health</h3>
+                </article>
+                <article class="news-list-card fade-up">
+                    <div class="news-date">12 Mars 2026</div>
+                    <h3>Mise en avant de la télémédecine comme réponse moderne aux besoins de proximité</h3>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="cta-section" id="connexion">
+    <div class="cta-box">
+        <div>
+            <div class="section-kicker" style="color:#fff; margin-bottom:14px;">Espace professionnel</div>
+            <h2>Accédez à votre espace de travail en toute simplicité.</h2>
+            <p>
+                                Administrateurs, médecins, secrétaires, agents terrain et patients peuvent se connecter à leur interface dédiée.
+                La mise en avant du bouton de connexion renforce la clarté du parcours dès la première visite.
+            </p>
+        </div>
+
+        <div class="login-card">
+            <h3>Connexion</h3>
+            <p class="sub">Entrez vos identifiants pour accéder à votre espace sécurisé.</p>
+
+            <form method="post" action="{% url 'web:login' %}">
+                {% csrf_token %}
+                <div class="field">
+                    <label for="email">Adresse email</label>
+                    <input id="email" name="email" type="email" placeholder="votre@email.com" required>
+                </div>
+                <div class="field">
+                    <label for="password">Mot de passe</label>
+                    <input id="password" name="password" type="password" placeholder="••••••••" required>
+                </div>
+                   <div class="helper-row">
+                    <span>Accès réservé aux utilisateurs habilités</span>
+                    <a href="#">Mot de passe oublié ?</a>
+                </div>
+                <button class="full-btn" type="submit">Se connecter</button>
+            </form>
+
+            <div class="login-footer">
+                Vous êtes patient ? <a href="#">Créer un compte gratuit</a><br>
+                Disponible aussi sur mobile et tablette.
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

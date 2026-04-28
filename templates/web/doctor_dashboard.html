@@ -1,0 +1,381 @@
+{% extends 'web/base.html' %}
+{% block title %}Tableau de bord Médecin — Comitas e-Health{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:vitrine' %}?preview=1" class="btn btn-outline btn-sm" target="_blank">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         style="width:14px;height:14px;">
+      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+      <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+    </svg>
+    Voir la vitrine
+  </a>
+  <a href="{% url 'web:consultation-create' %}" class="btn btn-primary btn-sm">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+    </svg>
+    Nouvelle consultation
+  </a>
+  <a href="{% url 'web:prescription-create' %}" class="btn btn-outline btn-sm">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+      <path d="M14 2v6h6M16 13H8M16 17H8"/>
+    </svg>
+    Nouvelle ordonnance
+  </a>
+{% endblock %}
+
+{% block content %}
+
+{# ── Hero médecin ── #}
+<div style="background:linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, #1E318A 100%);
+            border-radius:var(--radius-xl);padding:28px 32px;margin-bottom:28px;
+            position:relative;overflow:hidden;">
+  <div style="position:absolute;inset:0;background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:48px 48px;pointer-events:none;"></div>
+
+  {# ECG décoratif #}
+  <div style="position:absolute;bottom:0;left:0;right:0;height:50px;opacity:.14;overflow:hidden;">
+    <svg viewBox="0 0 1000 50" fill="none" xmlns="http://www.w3.org/2000/svg"
+         style="width:100%;height:100%;" preserveAspectRatio="none">
+      <polyline points="0,25 80,25 100,25 110,5 120,45 130,5 140,45 150,25 250,25 310,25 320,5 330,45 340,5 350,45 360,25 460,25 520,25 530,5 540,45 550,5 560,45 570,25 670,25 730,25 740,5 750,45 760,5 770,45 780,25 880,25 940,25 950,5 960,45 970,5 980,45 990,25 1000,25"
+        stroke="white" stroke-width="1.5" fill="none"/>
+    </svg>
+  </div>
+
+  <div style="position:relative;z-index:1;display:flex;align-items:center;
+              justify-content:space-between;flex-wrap:wrap;gap:16px;">
+    <div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+                  color:rgba(255,255,255,.4);margin-bottom:8px;">Espace médecin</div>
+      <div style="font-family:var(--serif);font-size:26px;font-weight:700;color:white;
+                  letter-spacing:-.02em;margin-bottom:4px;">
+        Bonjour, Dr. {{ request.user.first_name }} 👋
+      </div>
+      <div style="font-size:13px;color:rgba(255,255,255,.55);">
+        {% now "l d F Y" %} · {{ today_appointments|length }} RDV aujourd'hui
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;">
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);">
+        <div style="font-family:var(--serif);font-size:22px;font-weight:700;color:white;">
+          {{ total_patients }}
+        </div>
+        <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:2px;">Mes patients</div>
+      </div>
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);">
+        <div style="font-family:var(--serif);font-size:22px;font-weight:700;color:#7DFFD4;">
+          {{ consultations_month }}
+        </div>
+        <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:2px;">Consultations / mois</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Métriques ── #}
+<div class="metrics-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px;">
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Mes patients</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.8">
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ total_patients }}</div>
+    <div class="metric-sub up">Patients suivis</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">RDV aujourd'hui</span>
+      <div class="metric-icon" style="background:#FFF8EC;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <path d="M16 2v4M8 2v4M3 10h18"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ today_appointments|length }}</div>
+    <div class="metric-sub up">Ce jour</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Consultations ce mois</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ consultations_month }}</div>
+    <div class="metric-sub up">Ce mois-ci</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Ordonnances récentes</span>
+      <div class="metric-icon" style="background:var(--purple-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="1.8">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <path d="M14 2v6h6M16 13H8M16 17H8"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ recent_prescriptions|length }}</div>
+    <div class="metric-sub" style="color:var(--purple);">Ordonnances</div>
+  </div>
+
+</div>
+
+<div class="grid-2" style="gap:20px;align-items:start;">
+
+  {# ── Colonne gauche ── #}
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    {# RDV du jour #}
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+        <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+          Rendez-vous du jour
+        </span>
+        <a href="{% url 'web:appointments' %}" class="btn btn-ghost btn-sm">Voir tout →</a>
+      </div>
+
+      {% if today_appointments %}
+      <div style="padding:8px;">
+        {% for appt in today_appointments %}
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;
+                    border-radius:var(--radius);margin-bottom:4px;
+                    background:var(--grey-50);border:1px solid var(--grey-200);
+                    transition:transform .18s var(--ease),border-color .18s;"
+             onmouseover="this.style.transform='translateX(3px)';this.style.borderColor='rgba(26,43,109,.2)'"
+             onmouseout="this.style.transform='none';this.style.borderColor='var(--grey-200)'">
+          <div style="font-family:var(--serif);font-size:14px;font-weight:700;
+                      color:var(--navy);min-width:50px;">
+            {{ appt.scheduled_at|time:"H:i" }}
+          </div>
+          <div class="avatar avatar-sm">
+            {% if appt.patient %}
+              {{ appt.patient.first_name|first|upper }}{{ appt.patient.last_name|first|upper }}
+            {% else %}?{% endif %}
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:13px;font-weight:600;color:var(--navy);">
+              {% if appt.patient %}{{ appt.patient.full_name }}{% else %}En attente{% endif %}
+            </div>
+            <div style="font-size:11px;color:var(--grey-400);">{{ appt.get_appt_type_display }}</div>
+          </div>
+          {% if appt.status == 'confirmed' %}
+            <span class="badge badge-green">Confirmé</span>
+            {% if appt.patient %}
+            <a href="{% url 'web:consultation-from-appointment' appt.pk %}"
+               class="btn btn-outline btn-xs" style="color:var(--success);border-color:var(--success);">
+              + Consultation
+            </a>
+            {% endif %}
+          {% elif appt.status == 'pending' %}
+            <span class="badge badge-amber">En attente</span>
+          {% elif appt.status == 'done' %}
+            <span class="badge badge-blue">Terminé</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:32px;">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+        </div>
+        <div class="empty-state-title">Aucun RDV aujourd'hui</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Déplacements en cours #}
+   {# Déplacements en cours #}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="display:flex;align-items:center;justify-content:space-between;
+              padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Déplacements en cours
+      </span>
+      <span style="width:7px;height:7px;border-radius:50%;background:var(--success);
+                   display:inline-block;animation:pulse-dot 2s infinite;
+                   box-shadow:0 0 6px var(--success);"></span>
+    </div>
+    <a href="{% url 'web:tracking-dashboard' %}" class="btn btn-ghost btn-sm">Carte →</a>
+  </div>
+
+  {% if tracking_appointments %}
+    {% for appt in tracking_appointments %}
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;
+                  border-bottom:1px solid var(--grey-100);">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--success);
+                    box-shadow:0 0 6px var(--success);flex-shrink:0;"></div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:600;color:var(--navy);">
+            {% if appt.patient %}{{ appt.patient.full_name }}{% else %}Patient{% endif %}
+          </div>
+          <div style="font-size:11px;color:var(--grey-400);">
+            {{ appt.patient_address|default:"Adresse non renseignée" }}
+          </div>
+        </div>
+        <a href="{% url 'web:tracking-dashboard' %}"
+           class="badge badge-green" style="text-decoration:none;">Suivre →</a>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state" style="padding:24px;">
+      <div class="empty-state-title">Aucun déplacement en cours</div>
+    </div>
+  {% endif %}
+</div>
+
+  </div>
+
+  {# ── Colonne droite ── #}
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    {# Dernières consultations #}
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+        <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+          Dernières consultations
+        </span>
+        <a href="{% url 'web:consultations' %}" class="btn btn-ghost btn-sm">Voir tout →</a>
+      </div>
+
+      {% if recent_consultations %}
+      <div style="padding:0 4px;">
+        {% for c in recent_consultations %}
+        <a href="{% url 'web:consultation-detail' c.pk %}"
+           style="display:flex;align-items:center;gap:12px;padding:12px 12px;
+                  border-bottom:1px solid var(--grey-100);text-decoration:none;
+                  transition:background .12s,padding-left .18s;"
+           onmouseover="this.style.background='var(--grey-50)';this.style.paddingLeft='16px'"
+           onmouseout="this.style.background='transparent';this.style.paddingLeft='12px'">
+          <div class="avatar avatar-sm"
+               style="background:var(--success-light);color:var(--success);">
+            {{ c.patient.first_name|first|upper }}{{ c.patient.last_name|first|upper }}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:13px;font-weight:600;color:var(--navy);">
+              {{ c.patient.full_name }}
+            </div>
+            <div style="font-size:11px;color:var(--grey-400);">
+              {{ c.consulted_at|date:"d/m/Y" }} · {{ c.chief_complaint|truncatechars:40 }}
+            </div>
+          </div>
+          {% if c.prescription %}
+            <span class="badge badge-purple">Ordo ✓</span>
+          {% else %}
+            <a href="{% url 'web:prescription-create' %}?consultation={{ c.pk }}"
+               class="btn btn-outline btn-xs"
+               style="color:var(--purple);border-color:var(--purple);"
+               onclick="event.stopPropagation();">
+              + Ordo
+            </a>
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:32px;">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+          </svg>
+        </div>
+        <div class="empty-state-title">Aucune consultation récente</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Ordonnances récentes #}
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+        <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+          Ordonnances récentes
+        </span>
+        <a href="{% url 'web:prescription-create' %}"
+           class="btn btn-outline btn-sm"
+           style="color:var(--purple);border-color:var(--purple);">
+          + Nouvelle
+        </a>
+      </div>
+
+      {% if recent_prescriptions %}
+      <div style="padding:0 4px;">
+        {% for p in recent_prescriptions %}
+        <a href="{% url 'web:prescription-detail' p.pk %}"
+           style="display:flex;align-items:center;gap:12px;padding:12px;
+                  border-bottom:1px solid var(--grey-100);text-decoration:none;
+                  transition:background .12s;"
+           onmouseover="this.style.background='var(--grey-50)'"
+           onmouseout="this.style.background='transparent'">
+          <div class="avatar avatar-sm"
+               style="background:var(--purple-light);color:var(--purple);">
+            {{ p.consultation.patient.first_name|first|upper }}{{ p.consultation.patient.last_name|first|upper }}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:13px;font-weight:600;color:var(--navy);">
+              {{ p.consultation.patient.full_name }}
+            </div>
+            <div style="font-size:11px;color:var(--grey-400);">
+              {{ p.reference }} · {{ p.created_at|date:"d/m/Y" }}
+            </div>
+          </div>
+          {% if p.valid_until %}
+          <span style="font-size:11px;color:var(--grey-400);">
+            Valide {{ p.valid_until|date:"d/m" }}
+          </span>
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:28px;">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <path d="M14 2v6h6"/>
+          </svg>
+        </div>
+        <div class="empty-state-title">Aucune ordonnance récente</div>
+        <div class="empty-state-sub" style="margin-top:10px;">
+          <a href="{% url 'web:prescription-create' %}" class="btn btn-outline btn-sm"
+             style="color:var(--purple);border-color:var(--purple);">
+            Créer une ordonnance
+          </a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

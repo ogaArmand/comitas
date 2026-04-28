@@ -1,0 +1,20 @@
+{% load static %}
+<nav class="auth-navbar">
+    <div class="auth-nav-wrap">
+        <a href="{% url 'web:vitrine' %}" class="auth-brand">
+            <div class="auth-brand-mark">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 12h-4l-3 8-4-16-3 8H2" />
+                </svg>
+            </div>
+            <div class="auth-brand-text">
+                <div class="auth-brand-title">Comitas e-Health</div>
+                <div class="auth-brand-sub">Côte d'Ivoire</div>
+            </div>
+        </a>
+
+        <div class="auth-nav-actions">
+            <a href="{% url 'web:vitrine' %}" class="auth-link-btn">Retour à l'accueil</a>
+        </div>
+    </div>
+</nav>

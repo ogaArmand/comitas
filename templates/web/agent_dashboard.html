@@ -1,0 +1,310 @@
+{% extends 'web/base.html' %}
+{% block title %}Tableau de bord — Agent terrain{% endblock %}
+{% block page_title %}Mes missions{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:vitrine' %}?preview=1" class="btn btn-outline btn-sm" target="_blank">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         style="width:14px;height:14px;">
+      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+      <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+    </svg>
+    Voir la vitrine
+  </a>
+  
+  <div id="gps-badge" style="display:flex;align-items:center;gap:8px;padding:7px 14px;
+       border-radius:20px;font-size:12px;font-weight:600;
+       background:var(--grey-100);color:var(--grey-400);">
+    <span style="width:7px;height:7px;border-radius:50%;
+                 background:var(--grey-400);flex-shrink:0;"></span>
+    GPS inactif
+  </div>
+{% endblock %}
+
+{% block content %}
+
+{# ── Hero ── #}
+<div style="background:linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, #1E318A 100%);
+            border-radius:var(--radius-xl);padding:28px 32px;margin-bottom:28px;
+            position:relative;overflow:hidden;">
+  <div style="position:absolute;inset:0;background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:48px 48px;pointer-events:none;"></div>
+  <div style="position:relative;z-index:1;">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+                color:rgba(255,255,255,.4);margin-bottom:8px;">Agent terrain</div>
+    <div style="font-family:var(--serif);font-size:26px;font-weight:700;color:white;
+                letter-spacing:-.02em;margin-bottom:4px;">
+      Bonjour, {{ request.user.first_name }} 👋
+    </div>
+    <div style="font-size:13px;color:rgba(255,255,255,.55);">
+      {{ today|date:"l d F Y" }}
+      {% if agent_profile.zone %} · Zone : <strong style="color:rgba(255,255,255,.8);">{{ agent_profile.zone }}</strong>{% endif %}
+    </div>
+  </div>
+</div>
+
+{# ── Métriques ── #}
+<div class="metrics-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px;">
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Missions aujourd'hui</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.8">
+          <circle cx="12" cy="10" r="3"/>
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ missions_today }}</div>
+    <div class="metric-sub up">{{ missions_done_today }} terminée{{ missions_done_today|pluralize }}</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Ce mois</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ missions_month }}</div>
+    <div class="metric-sub up">Missions effectuées</div>
+  </div>
+
+  <div class="metric-card {% if pending_missions %}red{% endif %}">
+    <div class="metric-top">
+      <span class="metric-label">En attente</span>
+      <div class="metric-icon" style="background:var(--warning-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ pending_missions }}</div>
+    <div class="metric-sub {% if pending_missions %}down{% else %}up{% endif %}">
+      À prendre en charge
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Zone couverte</span>
+      <div class="metric-icon" style="background:var(--grey-100);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--grey-500)" stroke-width="1.8">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:16px;">
+      {{ agent_profile.zone|default:"—" }}
+    </div>
+    <div class="metric-sub">{{ agent_profile.communes_list|join:", "|truncatechars:28 }}</div>
+  </div>
+
+</div>
+
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  {# ── Missions du jour ── #}
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Missions du jour
+      </span>
+      <span style="font-size:12px;color:var(--grey-400);">{{ today|date:"d/m/Y" }}</span>
+    </div>
+
+    {% if today_missions %}
+    <div style="padding:8px;">
+      {% for mission in today_missions %}
+      <div style="background:{% if mission.status == 'urgent' %}var(--red-light){% elif mission.status == 'in_progress' %}var(--success-light){% else %}var(--grey-50){% endif %};
+                  border:1px solid {% if mission.status == 'urgent' %}rgba(204,31,45,.2){% elif mission.status == 'in_progress' %}rgba(29,158,117,.2){% else %}var(--grey-200){% endif %};
+                  border-radius:var(--radius);padding:14px;margin-bottom:8px;
+                  transition:transform .18s var(--ease);"
+           onmouseover="this.style.transform='translateX(4px)'"
+           onmouseout="this.style.transform='none'">
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="width:40px;height:40px;border-radius:50%;flex-shrink:0;
+                      background:{% if mission.status == 'urgent' %}var(--red){% elif mission.status == 'in_progress' %}var(--success){% else %}var(--navy){% endif %};
+                      display:flex;align-items:center;justify-content:center;
+                      color:white;font-weight:700;font-size:15px;
+                      box-shadow:0 4px 12px rgba(0,0,0,.2);">
+            {{ mission.patient.first_name|first|upper }}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;font-size:14px;color:var(--navy);">
+              {{ mission.patient.full_name }}
+            </div>
+            <div style="font-size:11px;color:var(--grey-400);margin-top:3px;">
+              📍 {{ mission.patient.address|default:"Adresse non renseignée" }}
+            </div>
+            <div style="font-size:11px;color:var(--grey-400);margin-top:2px;">
+              🕐 {{ mission.scheduled_at|time:"H:i" }}
+              {% if mission.doctor %}· Dr. {{ mission.doctor.get_full_name }}{% endif %}
+            </div>
+          </div>
+          {% if mission.status == 'pending' %}<span class="badge badge-amber">En attente</span>
+          {% elif mission.status == 'confirmed' %}<span class="badge badge-blue">Confirmée</span>
+          {% elif mission.status == 'in_progress' %}<span class="badge badge-green">En cours</span>
+          {% elif mission.status == 'done' %}<span class="badge badge-grey">Terminée</span>
+          {% elif mission.status == 'urgent' %}<span class="badge badge-red">⚡ Urgente</span>
+          {% endif %}
+        </div>
+        {% if mission.status != 'done' and mission.status != 'cancelled' %}
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(0,0,0,.06);">
+          <a href="{% url 'web:appointment-assign' mission.pk %}"
+             class="btn btn-primary btn-sm" style="width:100%;justify-content:center;">
+            Démarrer la mission →
+          </a>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:36px;">
+      <div class="empty-state-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+      <div class="empty-state-title">Aucune mission aujourd'hui</div>
+      <div class="empty-state-sub">Profitez de votre journée !</div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ── GPS + Alertes + Historique ── #}
+  <div>
+
+    {% if active_alerts %}
+    <div class="card" style="margin-bottom:16px;background:var(--red-light);
+                              border-color:rgba(204,31,45,.2);">
+      <div style="font-family:var(--serif);font-size:13px;font-weight:700;
+                  color:var(--red);margin-bottom:10px;">⚡ Alertes actives</div>
+      {% for alert in active_alerts %}
+      <div style="background:white;border-radius:8px;padding:10px 12px;margin-bottom:6px;">
+        <div style="font-size:12px;font-weight:700;color:var(--red);">{{ alert.alert_type|upper }}</div>
+        <div style="font-size:11px;color:var(--grey-500);">{{ alert.message }} · {{ alert.created_at|timesince }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# GPS #}
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-family:var(--serif);font-size:13px;font-weight:700;
+                  color:var(--navy);margin-bottom:12px;">Statut GPS</div>
+      <div id="gps-status-box"
+           style="background:var(--grey-50);border-radius:10px;
+                  padding:12px 16px;display:flex;align-items:center;gap:12px;">
+        <div id="gps-icon"
+             style="width:34px;height:34px;border-radius:10px;
+                    background:var(--grey-200);
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="var(--grey-400)" stroke-width="2">
+            <circle cx="12" cy="10" r="3"/>
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+          </svg>
+        </div>
+        <div>
+          <div id="gps-status-text"
+               style="font-size:12px;font-weight:600;color:var(--grey-500);">GPS inactif</div>
+          <div style="font-size:11px;color:var(--grey-400);">
+            Activez depuis l'application mobile
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:10px;padding:8px 12px;background:var(--navy-pale);
+                  border-radius:8px;font-size:11px;color:var(--navy);">
+        La carte de suivi est disponible
+        <a href="{% url 'web:tracking-dashboard' %}"
+           style="color:var(--navy);font-weight:700;">sur cette page →</a>
+      </div>
+    </div>
+
+    {# Historique #}
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="padding:14px 20px;border-bottom:1px solid var(--grey-200);">
+        <span style="font-family:var(--serif);font-size:13px;font-weight:700;color:var(--navy);">
+          Historique récent
+        </span>
+      </div>
+      {% if recent_missions %}
+      <div class="table-wrap" style="border:none;border-radius:0;">
+        <table>
+          <thead>
+            <tr><th>Patient</th><th>Date</th><th>Statut</th></tr>
+          </thead>
+          <tbody>
+            {% for m in recent_missions %}
+            <tr>
+              <td>
+                <div style="font-weight:600;font-size:13px;color:var(--navy);">
+                  {{ m.patient.full_name }}
+                </div>
+                <div style="font-size:11px;color:var(--grey-400);">{{ m.get_appt_type_display }}</div>
+              </td>
+              <td style="font-size:12px;color:var(--grey-500);">{{ m.scheduled_at|date:"d/m/Y" }}</td>
+              <td>
+                {% if m.status == 'done' %}<span class="badge badge-green">Terminée</span>
+                {% elif m.status == 'cancelled' %}<span class="badge badge-red">Annulée</span>
+                {% else %}<span class="badge badge-grey">{{ m.get_status_display }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:20px;">
+        <div class="empty-state-title">Aucun historique</div>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function checkGpsStatus() {
+  try {
+    const res = await fetch('/api/tracking/my-status/', {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.is_tracking) return;
+
+    document.getElementById('gps-badge').style.cssText =
+      'display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;' +
+      'font-size:12px;font-weight:600;background:var(--success-light);color:var(--success);';
+    document.getElementById('gps-badge').innerHTML =
+      '<span style="width:7px;height:7px;border-radius:50%;background:var(--success);' +
+      'flex-shrink:0;display:inline-block;"></span> GPS actif';
+
+    const box  = document.getElementById('gps-status-box');
+    const icon = document.getElementById('gps-icon');
+    const text = document.getElementById('gps-status-text');
+    box.style.background  = 'var(--success-light)';
+    icon.style.background = 'var(--success)';
+    icon.querySelector('svg').setAttribute('stroke', 'white');
+    text.textContent  = 'GPS actif — position partagée';
+    text.style.color  = 'var(--success)';
+  } catch(e) {}
+}
+checkGpsStatus();
+setInterval(checkGpsStatus, 15000);
+</script>
+{% endblock %}

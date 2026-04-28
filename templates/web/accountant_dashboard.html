@@ -1,0 +1,262 @@
+{% extends 'web/base.html' %}
+{% block title %}Tableau de bord — Comptable{% endblock %}
+{% block page_title %}Tableau de bord comptable{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:vitrine' %}?preview=1" class="btn btn-outline btn-sm" target="_blank">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         style="width:14px;height:14px;">
+      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+      <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+    </svg>
+    Voir la vitrine
+  </a>
+  
+  <a href="{% url 'web:accounting-entry-list' %}" class="btn btn-outline btn-sm">Écritures</a>
+  <a href="{% url 'web:expense-create' %}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+    Nouvelle dépense
+  </a>
+{% endblock %}
+
+{% block content %}
+
+{# ── Hero ── #}
+<div style="background:linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, #1E318A 100%);
+            border-radius:var(--radius-xl);padding:28px 32px;margin-bottom:28px;
+            position:relative;overflow:hidden;">
+  <div style="position:absolute;inset:0;background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:48px 48px;pointer-events:none;"></div>
+  <div style="position:relative;z-index:1;display:flex;align-items:center;
+              justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+                  color:rgba(255,255,255,.4);margin-bottom:8px;">Espace comptable</div>
+      <div style="font-family:var(--serif);font-size:26px;font-weight:700;color:white;
+                  letter-spacing:-.02em;margin-bottom:4px;">
+        Bonjour, {{ request.user.first_name }} 👋
+      </div>
+      <div style="font-size:13px;color:rgba(255,255,255,.55);">
+        {{ today|date:"l d F Y" }}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:11px;color:rgba(255,255,255,.4);margin-bottom:4px;">Solde du mois</div>
+      <div style="font-family:var(--serif);font-size:28px;font-weight:700;
+                  color:{% if balance_month >= 0 %}#7DFFD4{% else %}#FFBFC4{% endif %};">
+        {% if balance_month >= 0 %}+{% endif %}{{ balance_month|floatformat:0 }}
+        <span style="font-size:14px;font-weight:400;"> FCFA</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Métriques ── #}
+<div class="metrics-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px;">
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Revenus du mois</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;">{{ revenue_month|floatformat:0 }}</div>
+    <div class="metric-sub up">FCFA encaissés</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Dépenses du mois</span>
+      <div class="metric-icon" style="background:var(--red-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8">
+          <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;">{{ expenses_month|floatformat:0 }}</div>
+    <div class="metric-sub down">FCFA dépensés</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Solde du mois</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.8">
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;
+         color:{% if balance_month >= 0 %}var(--success){% else %}var(--red){% endif %};">
+      {% if balance_month >= 0 %}+{% endif %}{{ balance_month|floatformat:0 }}
+    </div>
+    <div class="metric-sub {% if balance_month >= 0 %}up{% else %}down{% endif %}">
+      {% if balance_month >= 0 %}Bénéficiaire{% else %}Déficitaire{% endif %}
+    </div>
+  </div>
+
+  <div class="metric-card {% if pending_invoices_count %}red{% endif %}">
+    <div class="metric-top">
+      <span class="metric-label">Créances en attente</span>
+      <div class="metric-icon" style="background:var(--warning-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;">{{ pending_invoices_count }}</div>
+    <div class="metric-sub {% if pending_invoices_count %}down{% else %}up{% endif %}">
+      {{ pending_amount|floatformat:0 }} FCFA
+    </div>
+  </div>
+
+</div>
+
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  {# ── Dernières écritures ── #}
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Dernières écritures
+      </span>
+      <a href="{% url 'web:accounting-entry-list' %}" class="btn btn-ghost btn-sm">Voir tout →</a>
+    </div>
+    {% if recent_entries %}
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr><th>N°</th><th>Journal</th><th>Description</th><th>Date</th><th>Statut</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in recent_entries %}
+          <tr>
+            <td>
+              <code style="font-size:11px;color:var(--navy);background:var(--navy-pale);
+                           padding:2px 6px;border-radius:4px;">{{ entry.entry_number }}</code>
+            </td>
+            <td style="font-size:12px;font-weight:600;color:var(--navy);">{{ entry.journal.code }}</td>
+            <td style="font-size:12px;color:var(--grey-500);max-width:160px;
+                       overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              {{ entry.description }}
+            </td>
+            <td style="font-size:12px;color:var(--grey-500);">{{ entry.entry_date|date:"d/m/Y" }}</td>
+            <td>
+              {% if entry.status == 'posted' %}<span class="badge badge-green">Validée</span>
+              {% elif entry.status == 'draft' %}<span class="badge badge-amber">Brouillon</span>
+              {% else %}<span class="badge badge-red">Annulée</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:28px;">
+      <div class="empty-state-title">Aucune écriture récente</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    {# Dépenses non comptabilisées #}
+    {% if unposted_expenses %}
+    <div class="card" style="margin-bottom:16px;background:var(--warning-light);
+                              border-color:rgba(186,117,23,.2);">
+      <div style="font-family:var(--serif);font-size:13px;font-weight:700;
+                  color:var(--warning);margin-bottom:10px;">
+        ⚠ Dépenses non comptabilisées ({{ unposted_expenses|length }})
+      </div>
+      {% for exp in unposted_expenses %}
+      <div style="background:white;border-radius:8px;padding:10px 12px;
+                  display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--navy);">{{ exp.reference }}</div>
+          <div style="font-size:11px;color:var(--grey-400);">{{ exp.label }}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-weight:700;font-size:12px;color:var(--navy);">
+            {{ exp.amount|floatformat:0 }} FCFA
+          </span>
+          <a href="{% url 'web:expense-detail' exp.pk %}" class="btn btn-outline btn-xs">→</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# Factures à encaisser #}
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  padding:14px 20px;border-bottom:1px solid var(--grey-200);">
+        <span style="font-family:var(--serif);font-size:13px;font-weight:700;color:var(--navy);">
+          Factures à encaisser
+          {% if pending_invoices_count %}
+            <span class="badge badge-red" style="margin-left:6px;">{{ pending_invoices_count }}</span>
+          {% endif %}
+        </span>
+        <a href="{% url 'web:invoices' %}?status=pending" class="btn btn-ghost btn-sm">Voir →</a>
+      </div>
+      {% if pending_invoices %}
+      <div class="table-wrap" style="border:none;border-radius:0;">
+        <table>
+          <thead><tr><th>Réf.</th><th>Patient</th><th style="text-align:right;">Montant</th><th></th></tr></thead>
+          <tbody>
+            {% for inv in pending_invoices %}
+            <tr>
+              <td><code style="font-size:11px;color:var(--navy);">{{ inv.reference }}</code></td>
+              <td style="font-size:13px;font-weight:600;color:var(--navy);">{{ inv.patient.full_name }}</td>
+              <td style="text-align:right;font-weight:700;color:var(--navy);">
+                {{ inv.total|floatformat:0 }} FCFA
+              </td>
+              <td><a href="{% url 'web:invoice-detail' inv.pk %}" class="btn btn-ghost btn-xs">→</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:20px;">
+        <div class="empty-state-title">Aucune facture en attente</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Rapports #}
+    <div class="card">
+      <div style="font-family:var(--serif);font-size:13px;font-weight:700;
+                  color:var(--navy);margin-bottom:12px;">Rapports comptables</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="{% url 'web:accounting-general-ledger' %}"
+           class="btn btn-outline btn-sm" style="justify-content:flex-start;">
+          📚 Grand livre général
+        </a>
+        <a href="{% url 'web:accounting-balance' %}"
+           class="btn btn-outline btn-sm" style="justify-content:flex-start;">
+          ⚖ Balance des comptes
+        </a>
+        <a href="{% url 'web:accounting-income-statement' %}"
+           class="btn btn-outline btn-sm" style="justify-content:flex-start;">
+          📈 Compte de résultat
+        </a>
+        <a href="{% url 'web:accounting-balance-sheet' %}"
+           class="btn btn-outline btn-sm" style="justify-content:flex-start;">
+          🏦 Bilan comptable
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

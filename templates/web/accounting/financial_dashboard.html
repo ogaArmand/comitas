@@ -1,0 +1,394 @@
+{% extends 'web/base.html' %}
+{% block title %}Tableau de bord financier — Comitas{% endblock %}
+{% block page_title %}Tableau de bord financier{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:accounting-income-statement' %}" class="btn btn-outline btn-sm">
+    Compte de résultat
+  </a>
+  <a href="{% url 'web:accounting-balance-sheet' %}" class="btn btn-primary btn-sm">
+    Bilan
+  </a>
+{% endblock %}
+
+{% block content %}
+
+{# ── Hero ── #}
+<div style="background:linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 55%, #1E318A 100%);
+            border-radius:var(--radius-xl);padding:28px 32px;margin-bottom:28px;
+            position:relative;overflow:hidden;">
+  <div style="position:absolute;inset:0;background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:48px 48px;pointer-events:none;"></div>
+  <div style="position:absolute;width:280px;height:280px;border-radius:50%;
+              background:radial-gradient(circle,rgba(204,31,45,.18) 0%,transparent 70%);
+              right:-40px;top:-100px;pointer-events:none;"></div>
+
+  <div style="position:relative;z-index:1;display:flex;align-items:center;
+              justify-content:space-between;flex-wrap:wrap;gap:16px;">
+    <div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+                  color:rgba(255,255,255,.4);margin-bottom:8px;">Analyse financière</div>
+      <div style="font-family:var(--serif);font-size:26px;font-weight:700;color:white;
+                  letter-spacing:-.02em;margin-bottom:4px;">
+        Tableau de bord financier
+      </div>
+      <div style="font-size:13px;color:rgba(255,255,255,.55);">
+        Vue synthétique des principaux indicateurs financiers
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);">
+        <div style="font-family:var(--serif);font-size:20px;font-weight:700;
+                    color:{% if dashboard.net_result >= 0 %}#7DFFD4{% else %}#FFBFC4{% endif %};">
+          {{ dashboard.net_result|floatformat:0 }}
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;
+                    text-transform:uppercase;letter-spacing:.08em;">Résultat net</div>
+      </div>
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+                  border-radius:14px;padding:14px 20px;text-align:center;backdrop-filter:blur(10px);">
+        <div style="font-family:var(--serif);font-size:20px;font-weight:700;color:#7DFFD4;">
+          {{ dashboard.treasury|floatformat:0 }}
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;
+                    text-transform:uppercase;letter-spacing:.08em;">Trésorerie</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Filtre période ── #}
+<div class="card" style="padding:16px 20px;margin-bottom:24px;">
+  <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <div style="flex:1;min-width:200px;">
+      <select name="period" style="width:100%;">
+        <option value="">— Choisir une période —</option>
+        {% for p in periods %}
+        <option value="{{ p.pk }}"
+          {% if selected_period and selected_period.pk == p.pk %}selected{% endif %}>
+          {{ p.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="flex:1;min-width:200px;">
+      <select name="fiscal_year" style="width:100%;">
+        <option value="">— Ou un exercice fiscal —</option>
+        {% for fy in fiscal_years %}
+        <option value="{{ fy.pk }}"
+          {% if selected_fiscal_year and selected_fiscal_year.pk == fy.pk %}selected{% endif %}>
+          {{ fy.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">Afficher</button>
+  </form>
+</div>
+
+{# ── Métriques ── #}
+<div class="metrics-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Chiffre d'affaires</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;">{{ dashboard.revenue|floatformat:0 }}</div>
+    <div class="metric-sub up">Produits totaux</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Charges</span>
+      <div class="metric-icon" style="background:var(--red-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8">
+          <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;">{{ dashboard.expense|floatformat:0 }}</div>
+    <div class="metric-sub down">Charges totales</div>
+  </div>
+
+  <div class="metric-card {% if dashboard.net_result < 0 %}red{% endif %}">
+    <div class="metric-top">
+      <span class="metric-label">Résultat net</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.8">
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;
+         color:{% if dashboard.net_result >= 0 %}var(--success){% else %}var(--red){% endif %};">
+      {% if dashboard.net_result >= 0 %}+{% endif %}{{ dashboard.net_result|floatformat:0 }}
+    </div>
+    <div class="metric-sub {% if dashboard.net_result >= 0 %}up{% else %}down{% endif %}">
+      {% if dashboard.net_result >= 0 %}Bénéfice{% else %}Déficit{% endif %}
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Trésorerie</span>
+      <div class="metric-icon" style="background:var(--success-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;">{{ dashboard.treasury|floatformat:0 }}</div>
+    <div class="metric-sub up">Solde disponible</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Créances</span>
+      <div class="metric-icon" style="background:var(--warning-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;">{{ dashboard.receivables|floatformat:0 }}</div>
+    <div class="metric-sub down">À encaisser</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Dettes</span>
+      <div class="metric-icon" style="background:var(--red-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value" style="font-size:20px;">{{ dashboard.payables|floatformat:0 }}</div>
+    <div class="metric-sub down">À décaisser</div>
+  </div>
+
+</div>
+
+{# ── Produits / Charges ── #}
+<div class="grid-2" style="margin-bottom:24px;">
+
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;gap:10px;
+                padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+      <div style="width:32px;height:32px;background:var(--success-light);border-radius:8px;
+                  display:flex;align-items:center;justify-content:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="var(--success)" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+        </svg>
+      </div>
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Principaux produits
+      </span>
+    </div>
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr><th>Compte</th><th>Libellé</th><th style="text-align:right;">Montant</th></tr>
+        </thead>
+        <tbody>
+          {% for line in dashboard.revenue_lines %}
+          <tr>
+            <td>
+              <code style="font-size:11px;color:var(--navy);background:var(--navy-pale);
+                           padding:2px 6px;border-radius:4px;font-weight:700;">
+                {{ line.number }}
+              </code>
+            </td>
+            <td style="color:var(--grey-700);">{{ line.name }}</td>
+            <td style="text-align:right;font-family:var(--serif);font-weight:700;color:var(--success);">
+              {{ line.balance|floatformat:0 }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3">
+              <div class="empty-state" style="padding:24px;">
+                <div class="empty-state-title">Aucun produit</div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;gap:10px;
+                padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+      <div style="width:32px;height:32px;background:var(--red-light);border-radius:8px;
+                  display:flex;align-items:center;justify-content:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="var(--red)" stroke-width="2">
+          <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+        </svg>
+      </div>
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Principales charges
+      </span>
+    </div>
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr><th>Compte</th><th>Libellé</th><th style="text-align:right;">Montant</th></tr>
+        </thead>
+        <tbody>
+          {% for line in dashboard.expense_lines %}
+          <tr>
+            <td>
+              <code style="font-size:11px;color:var(--navy);background:var(--navy-pale);
+                           padding:2px 6px;border-radius:4px;font-weight:700;">
+                {{ line.number }}
+              </code>
+            </td>
+            <td style="color:var(--grey-700);">{{ line.name }}</td>
+            <td style="text-align:right;font-family:var(--serif);font-weight:700;color:var(--red);">
+              {{ line.balance|floatformat:0 }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3">
+              <div class="empty-state" style="padding:24px;">
+                <div class="empty-state-title">Aucune charge</div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+{# ── Trésorerie / Créances & Dettes ── #}
+<div class="grid-2">
+
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;gap:10px;
+                padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+      <div style="width:32px;height:32px;background:var(--success-light);border-radius:8px;
+                  display:flex;align-items:center;justify-content:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="var(--success)" stroke-width="2">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+        </svg>
+      </div>
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Trésorerie
+      </span>
+    </div>
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr><th>Compte</th><th>Libellé</th><th style="text-align:right;">Montant</th></tr>
+        </thead>
+        <tbody>
+          {% for line in dashboard.treasury_lines %}
+          <tr>
+            <td>
+              <code style="font-size:11px;color:var(--navy);background:var(--navy-pale);
+                           padding:2px 6px;border-radius:4px;font-weight:700;">
+                {{ line.number }}
+              </code>
+            </td>
+            <td style="color:var(--grey-700);">{{ line.name }}</td>
+            <td style="text-align:right;font-family:var(--serif);font-weight:700;color:var(--success);">
+              {{ line.balance|floatformat:0 }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3">
+              <div class="empty-state" style="padding:24px;">
+                <div class="empty-state-title">Aucune donnée de trésorerie</div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="display:flex;align-items:center;gap:10px;
+                padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+      <div style="width:32px;height:32px;background:var(--warning-light);border-radius:8px;
+                  display:flex;align-items:center;justify-content:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="var(--warning)" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+      <span style="font-family:var(--serif);font-size:14px;font-weight:700;color:var(--navy);">
+        Créances &amp; Dettes
+      </span>
+    </div>
+    <div class="table-wrap" style="border:none;border-radius:0;">
+      <table>
+        <thead>
+          <tr><th>Type</th><th>Libellé</th><th style="text-align:right;">Montant</th></tr>
+        </thead>
+        <tbody>
+          {% for line in dashboard.receivable_lines %}
+          <tr>
+            <td><span class="badge badge-blue">Créance</span></td>
+            <td style="font-size:12px;color:var(--grey-700);">
+              {{ line.number }} — {{ line.name }}
+            </td>
+            <td style="text-align:right;font-family:var(--serif);font-weight:700;color:var(--navy);">
+              {{ line.balance|floatformat:0 }}
+            </td>
+          </tr>
+          {% endfor %}
+
+          {% for line in dashboard.payable_lines %}
+          <tr>
+            <td><span class="badge badge-red">Dette</span></td>
+            <td style="font-size:12px;color:var(--grey-700);">
+              {{ line.number }} — {{ line.name }}
+            </td>
+            <td style="text-align:right;font-family:var(--serif);font-weight:700;color:var(--red);">
+              {{ line.balance|floatformat:0 }}
+            </td>
+          </tr>
+          {% endfor %}
+
+          {% if not dashboard.receivable_lines and not dashboard.payable_lines %}
+          <tr>
+            <td colspan="3">
+              <div class="empty-state" style="padding:24px;">
+                <div class="empty-state-title">Aucune créance ou dette</div>
+              </div>
+            </td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Attestation de travail — {{ doc.reference }}</title>
+  {% include 'web/hr/pdf/_base_style.html' %}
+</head>
+<body>
+
+  <!-- En-tête entreprise -->
+  <div class="header">
+    <div>
+      <div class="company-name">{{ company.name }}</div>
+      <div class="company-sub">{{ company.address }}</div>
+      {% if company.phone %}<div class="company-sub">Tél : {{ company.phone }}</div>{% endif %}
+      {% if company.rccm %}<div class="company-sub">RCCM : {{ company.rccm }}</div>{% endif %}
+      {% if company.tax_id %}<div class="company-sub">NIF : {{ company.tax_id }}</div>{% endif %}
+    </div>
+    <div class="doc-ref">
+      <strong>{{ doc.reference }}</strong><br>
+      Abidjan, le {{ today|date:"d F Y" }}<br><br>
+      <span style="font-size:8pt;">Générée le {{ doc.generated_at|date:"d/m/Y à H:i" }}</span>
+    </div>
+  </div>
+
+  <!-- Titre -->
+  <div class="doc-title">
+    <h1>Attestation de travail</h1>
+    <div class="underline"></div>
+  </div>
+
+  <!-- Corps -->
+  <p class="body-text">
+    Je soussigné(e), la Direction Générale de <span class="highlight">{{ company.name }}</span>,
+    atteste par la présente que :
+  </p>
+
+  <div class="info-box">
+    <div class="info-row">
+      <span class="info-label">Nom et prénoms</span>
+      <span class="info-value">{{ doc.employee.full_name|upper }}</span>
+    </div>
+    {% if staff %}
+    <div class="info-row">
+      <span class="info-label">Matricule</span>
+      <span class="info-value">{{ staff.employee_id }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Poste occupé</span>
+      <span class="info-value">{{ staff.job_title|default:"—" }}</span>
+    </div>
+    {% if staff.department %}
+    <div class="info-row">
+      <span class="info-label">Département</span>
+      <span class="info-value">{{ staff.department }}</span>
+    </div>
+    {% endif %}
+    <div class="info-row">
+      <span class="info-label">Type de contrat</span>
+      <span class="info-value">{{ staff.get_contract_type_display }}</span>
+    </div>
+    {% if staff.hire_date %}
+    <div class="info-row">
+      <span class="info-label">Date d'embauche</span>
+      <span class="info-value">{{ staff.hire_date|date:"d F Y" }}</span>
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+
+  <p class="body-text">
+    est bien employé(e) au sein de notre structure
+    {% if staff and staff.hire_date %}
+      depuis le <span class="highlight">{{ staff.hire_date|date:"d F Y" }}</span>
+    {% endif %}
+    en qualité de <span class="highlight">{{ staff.job_title|default:"employé(e)" }}</span>.
+  </p>
+
+  <p class="body-text">
+    Cette attestation est délivrée à l'intéressé(e) pour servir et valoir ce que de droit,
+    notamment pour
+    <span class="highlight">{{ doc.reason|default:"toute démarche administrative" }}</span>.
+  </p>
+
+  <hr class="divider">
+
+  <!-- Pied de page -->
+  <div class="footer">
+    <div>
+      <div class="date-location">
+        Fait à Abidjan, le {{ today|date:"d F Y" }}
+      </div>
+    </div>
+    <div class="stamp-area">Cachet &<br>Signature</div>
+    <div class="signature-block">
+      <div class="signature-line"></div>
+      <div class="signature-label">La Direction Générale</div>
+      <div class="signature-name">{{ company.name }}</div>
+    </div>
+  </div>
+
+  <p class="page-number">
+    Document généré électroniquement — {{ doc.reference }} — {{ company.name }}
+  </p>
+
+</body>
+</html>

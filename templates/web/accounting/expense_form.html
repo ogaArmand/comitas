@@ -1,0 +1,329 @@
+{% extends 'web/base.html' %}
+{% block title %}Nouvelle dépense — Comitas e-Health{% endblock %}
+{% block page_title %}
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;">
+    <a href="{% url 'web:expense-list' %}"
+       style="color:var(--grey-400);text-decoration:none;font-weight:500;">Dépenses</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+         stroke="var(--grey-300)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    <span style="color:var(--grey-900);font-weight:800;">Nouvelle dépense</span>
+  </div>
+{% endblock %}
+
+{% block topbar_actions %}
+  <button form="expense-form" type="submit" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+      <polyline points="17 21 17 13 7 13 7 21"/>
+      <polyline points="7 3 7 8 15 8"/>
+    </svg>
+    Enregistrer
+  </button>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .section-head {
+    display:flex;align-items:center;gap:12px;
+    margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--grey-200);
+  }
+  .section-head-icon {
+    width:36px;height:36px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .section-head-title { font-size:15px;font-weight:800;color:var(--grey-900); }
+  .section-head-sub   { font-size:12px;color:var(--grey-400);margin-top:1px; }
+  .amount-input-wrap { position:relative; }
+  .amount-input-wrap input {
+    font-size:20px;font-weight:800;color:white;
+    padding-right:70px;
+    background:rgba(255,255,255,.1);
+    border:2px solid rgba(255,255,255,.2);
+    border-radius:var(--radius);
+  }
+  .amount-input-wrap input::placeholder { color:rgba(255,255,255,.3); }
+  .amount-input-wrap input:focus {
+    border-color:rgba(255,255,255,.5);
+    box-shadow:0 0 0 3px rgba(255,255,255,.1);
+  }
+  .amount-currency {
+    position:absolute;right:14px;top:50%;transform:translateY(-50%);
+    font-size:13px;font-weight:700;color:rgba(255,255,255,.4);pointer-events:none;
+  }
+  .cat-grid {
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;
+  }
+  .cat-card {
+    border:2px solid var(--grey-200);border-radius:var(--radius);
+    padding:12px;cursor:pointer;transition:all .15s;
+    text-align:center;background:var(--white);
+  }
+  .cat-card:hover { border-color:var(--blue);background:var(--blue-xlight); }
+  .cat-card.selected {
+    border-color:var(--blue);background:var(--blue-xlight);
+    box-shadow:0 0 0 3px rgba(24,95,165,.1);
+  }
+  .cat-card input[type=radio] { display:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:760px;">
+
+  {% if error %}
+  <div class="alert alert-danger" style="margin-bottom:24px;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <div class="page-header">
+    <div class="page-header-left">
+      <div class="page-header-title">Nouvelle dépense</div>
+      <div class="page-header-sub">Enregistrez une dépense opérationnelle</div>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" id="expense-form">
+    {% csrf_token %}
+
+    {# ── Montant ── #}
+    <div class="card" style="margin-bottom:20px;
+                              background:linear-gradient(135deg,var(--grey-900) 0%,#0D1B35 100%);
+                              border:none;">
+      <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,.4);
+                  text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">
+        Montant de la dépense
+      </div>
+      <div class="amount-input-wrap">
+        <input type="number" name="amount" id="amount"
+               value="{{ data.amount|default:'' }}"
+               placeholder="0" min="0" step="1" required>
+        <span class="amount-currency">FCFA</span>
+      </div>
+    </div>
+
+    {# ── Informations générales ── #}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--blue-light);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--blue)" stroke-width="2">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Informations générales</div>
+          <div class="section-head-sub">Description et date de la dépense</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Libellé *</label>
+        <input type="text" name="label" value="{{ data.label|default:'' }}"
+               placeholder="Ex : Achat fournitures médicales, loyer bureau..." required>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>Date de la dépense *</label>
+          <input type="date" name="expense_date"
+                 value="{{ data.expense_date|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Mode de paiement</label>
+          <select name="payment_method">
+            <option value="cash"          {% if data.payment_method == 'cash'          %}selected{% endif %}>💵 Espèces</option>
+            <option value="mobile_money"  {% if data.payment_method == 'mobile_money'  %}selected{% endif %}>📱 Mobile Money</option>
+            <option value="wave"          {% if data.payment_method == 'wave'          %}selected{% endif %}>🌊 Wave</option>
+            <option value="bank_transfer" {% if data.payment_method == 'bank_transfer' %}selected{% endif %}>🏦 Virement bancaire</option>
+            <option value="card"          {% if data.payment_method == 'card'          %}selected{% endif %}>💳 Carte bancaire</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="max-width:240px;">
+        <label>Statut initial</label>
+        <select name="status">
+          <option value="draft"     {% if data.status == 'draft'     or not data %}selected{% endif %}>📝 Brouillon</option>
+          <option value="validated" {% if data.status == 'validated'              %}selected{% endif %}>✓ Validée</option>
+          <option value="paid"      {% if data.status == 'paid'                   %}selected{% endif %}>✅ Payée</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Description <span style="font-weight:400;color:var(--grey-400);">(optionnel)</span></label>
+        <textarea name="description" rows="3"
+                  placeholder="Détails supplémentaires...">{{ data.description|default:'' }}</textarea>
+      </div>
+    </div>
+
+    {# ── Fournisseur ── #}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--warning-light);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--warning)" stroke-width="2">
+            <path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/>
+            <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Fournisseur / Prestataire</div>
+          <div class="section-head-sub">
+            Lier un tiers pour alimenter le grand livre 401 Fournisseurs
+            <span style="color:var(--grey-300);">(optionnel mais recommandé)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Fournisseur</label>
+        <select name="supplier" id="supplier-select" onchange="updateSchema()">
+          <option value="">— Aucun (paiement direct trésorerie) —</option>
+          {% for tp in suppliers %}
+            <option value="{{ tp.pk }}"
+              {% if data.supplier == tp.pk|stringformat:'s' %}selected{% endif %}>
+              {{ tp.code }} — {{ tp.name }}{% if tp.phone %} · {{ tp.phone }}{% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {# Aperçu schéma comptable #}
+      <div id="schema-box" style="border-radius:var(--radius-sm);padding:10px 14px;
+           font-size:12px;background:var(--grey-50);color:var(--grey-500);
+           border:1px solid var(--grey-200);line-height:1.7;transition:all .2s;">
+        <strong>Schéma sans fournisseur :</strong><br>
+        Débit <code>6xx</code> Charge → Crédit <code>512/571</code> Trésorerie
+      </div>
+
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--grey-100);
+                  display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:12px;color:var(--grey-400);">Fournisseur introuvable ?</span>
+        <a href="/admin/accounting/thirdparty/add/?third_party_type=supplier"
+           target="_blank" class="btn btn-outline btn-xs">+ Créer un fournisseur</a>
+      </div>
+    </div>
+
+    {# ── Catégorie ── #}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--grey-100);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--grey-500)" stroke-width="2">
+            <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
+            <line x1="7" y1="7" x2="7.01" y2="7"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Catégorie</div>
+          <div class="section-head-sub">Classifiez cette dépense pour les rapports</div>
+        </div>
+      </div>
+
+      {% if categories %}
+      <div class="cat-grid">
+        <label class="cat-card selected" for="cat_none">
+          <input type="radio" id="cat_none" name="category" value="" checked
+                 onchange="document.querySelectorAll('.cat-card').forEach(c=>c.classList.remove('selected'));this.closest('.cat-card').classList.add('selected')">
+          <div style="font-size:22px;margin-bottom:6px;">❓</div>
+          <div style="font-size:11px;font-weight:600;color:var(--grey-400);">Sans catégorie</div>
+        </label>
+        {% for cat in categories %}
+        <label class="cat-card" for="cat_{{ cat.pk }}">
+          <input type="radio" id="cat_{{ cat.pk }}" name="category" value="{{ cat.pk }}"
+                 onchange="document.querySelectorAll('.cat-card').forEach(c=>c.classList.remove('selected'));this.closest('.cat-card').classList.add('selected')">
+          <div style="font-size:22px;margin-bottom:6px;">{{ cat.icon|default:"💰" }}</div>
+          <div style="font-size:11px;font-weight:600;color:var(--grey-900);">{{ cat.name }}</div>
+        </label>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="alert alert-info" style="margin:0;">
+        Aucune catégorie configurée.
+        Ajoutez-en depuis <a href="/admin/accounting/expensecategory/add/"
+                             style="color:var(--blue);font-weight:600;">l'interface admin →</a>
+      </div>
+      {% endif %}
+    </div>
+
+    {# ── Justificatif ── #}
+    <div class="card" style="margin-bottom:28px;">
+      <div class="section-head">
+        <div class="section-head-icon" style="background:var(--success-light);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--success)" stroke-width="2">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="section-head-title">Justificatif</div>
+          <div class="section-head-sub">Facture, reçu ou bon de commande (optionnel)</div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Fichier <span style="font-weight:400;color:var(--grey-400);">(PDF ou image)</span></label>
+        <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png"
+               style="padding:8px;border:1px dashed var(--grey-300);border-radius:var(--radius);
+                      background:var(--grey-50);width:100%;cursor:pointer;">
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Notes internes <span style="font-weight:400;color:var(--grey-400);">(optionnel)</span></label>
+        <textarea name="notes" rows="2"
+                  placeholder="Remarques pour la comptabilité...">{{ data.notes|default:'' }}</textarea>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <a href="{% url 'web:expense-list' %}" class="btn btn-outline">Annuler</a>
+      <button type="submit" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+          <polyline points="17 21 17 13 7 13 7 21"/>
+          <polyline points="7 3 7 8 15 8"/>
+        </svg>
+        Enregistrer la dépense
+      </button>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateSchema() {
+  const select = document.getElementById("supplier-select");
+  const box    = document.getElementById("schema-box");
+  const hasSup = !!select.value;
+
+  if (hasSup) {
+    const name = select.options[select.selectedIndex].text.split("—")[1]?.trim() || "Fournisseur";
+    box.style.background  = "var(--blue-xlight)";
+    box.style.color       = "var(--blue)";
+    box.style.borderColor = "var(--blue-light)";
+    box.innerHTML = "<strong>Schéma avec fournisseur :</strong><br>"
+      + "Débit <code>6xx</code> Charge → Crédit <code>401</code> Fournisseurs (" + name + ")<br>"
+      + "<span style='color:var(--grey-400);'>Puis au paiement :</span> "
+      + "Débit <code>401</code> → Crédit <code>512/571</code> Trésorerie";
+  } else {
+    box.style.background  = "var(--grey-50)";
+    box.style.color       = "var(--grey-500)";
+    box.style.borderColor = "var(--grey-200)";
+    box.innerHTML = "<strong>Schéma sans fournisseur :</strong><br>"
+      + "Débit <code>6xx</code> Charge → Crédit <code>512/571</code> Trésorerie";
+  }
+}
+updateSchema();
+</script>
+{% endblock %}

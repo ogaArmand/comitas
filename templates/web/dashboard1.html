@@ -1,0 +1,195 @@
+{% extends 'web/base.html' %}
+{% block title %}Tableau de bord — Comitas e-Health{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:patient-create' %}" class="btn btn-primary btn-sm">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Nouveau patient
+  </a>
+{% endblock %}
+
+{% block content %}
+
+{% if urgent_pending %}
+<div class="alert alert-danger" style="display:flex;align-items:center;gap:10px;">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  <strong>{{ urgent_pending }} intervention(s) urgente(s)</strong> en attente de prise en charge.
+  <a href="{% url 'web:appointments' %}?status=urgent" style="margin-left:auto;color:var(--danger);font-weight:500;">Voir →</a>
+</div>
+{% endif %}
+
+<!-- ── Métriques ── -->
+<div class="metrics-grid">
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Patients inscrits</span>
+      <div class="metric-icon" style="background:var(--blue-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ total_patients }}</div>
+    <div class="metric-sub sub-green">Patients actifs</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">RDV aujourd'hui</span>
+      <div class="metric-icon" style="background:var(--amber-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ today_appointments }}</div>
+    <div class="metric-sub sub-amber">{{ home_visits_today }} à domicile</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Consultations ce mois</span>
+      <div class="metric-icon" style="background:var(--teal-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.8"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ consultations_month }}</div>
+    <div class="metric-sub sub-green">Ce mois-ci</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-top">
+      <span class="metric-label">Urgences en attente</span>
+      <div class="metric-icon" style="background:var(--danger-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      </div>
+    </div>
+    <div class="metric-value">{{ urgent_pending }}</div>
+    <div class="metric-sub {% if urgent_pending > 0 %}sub-red{% else %}sub-green{% endif %}">
+      {% if urgent_pending > 0 %}À traiter maintenant{% else %}Aucune urgence{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ── Grille principale ── -->
+<div class="grid-2" style="margin-bottom:24px;">
+
+  <!-- RDV du jour -->
+  <div class="card">
+    <div class="card-title">
+      Rendez-vous du jour
+      <a href="{% url 'web:appointments' %}" class="btn btn-outline btn-sm">Voir tout</a>
+    </div>
+    {% if today_appointments_list %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Type</th>
+              <th>Heure</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in today_appointments_list %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="avatar avatar-sm">{{ appt.patient.first_name|first|upper }}{{ appt.patient.last_name|first|upper }}</div>
+                  {{ appt.patient.full_name }}
+                </div>
+              </td>
+              <td>{{ appt.get_appt_type_display }}</td>
+              <td>{{ appt.scheduled_at|time:"H:i" }}</td>
+              <td>
+                {% if appt.status == 'confirmed' %}
+                  <span class="badge badge-green">Confirmé</span>
+                {% elif appt.status == 'pending' %}
+                  <span class="badge badge-amber">En attente</span>
+                {% elif appt.status == 'urgent' %}
+                  <span class="badge badge-red">Urgent</span>
+                {% else %}
+                  <span class="badge">{{ appt.get_status_display }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="text-align:center;padding:32px;color:var(--text-muted);">
+        Aucun rendez-vous aujourd'hui
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Derniers patients -->
+  <div class="card">
+    <div class="card-title">
+      Derniers patients inscrits
+      <a href="{% url 'web:patients' %}" class="btn btn-outline btn-sm">Voir tout</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Patient</th><th>Ref.</th><th>Commune</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for p in recent_patients %}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="avatar avatar-sm">{{ p.first_name|first|upper }}{{ p.last_name|first|upper }}</div>
+                <div>
+                  <div style="font-weight:500;">{{ p.full_name }}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">{{ p.age }} ans · {{ p.get_gender_display }}</div>
+                </div>
+              </div>
+            </td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ p.reference }}</td>
+            <td>{{ p.commune }}</td>
+            <td>
+              <a href="{% url 'web:patient-detail' p.pk %}" class="btn btn-outline btn-sm">Voir</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Factures en attente -->
+<div class="card">
+  <div class="card-title">
+    Factures en attente de paiement
+    <a href="{% url 'web:invoices' %}?status=pending" class="btn btn-outline btn-sm">Voir tout</a>
+  </div>
+  {% if pending_invoices %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Référence</th><th>Patient</th><th>Total</th><th>Date</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for inv in pending_invoices %}
+          <tr>
+            <td style="font-weight:500;font-family:monospace;">{{ inv.reference }}</td>
+            <td>{{ inv.patient.full_name }}</td>
+            <td style="font-weight:500;color:var(--blue);">{{ inv.total|floatformat:0 }} FCFA</td>
+            <td style="color:var(--text-muted);font-size:12px;">{{ inv.created_at|date:"d/m/Y" }}</td>
+            <td>
+              <a href="{% url 'web:invoice-detail' inv.pk %}" class="btn btn-primary btn-sm">Payer</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align:center;padding:24px;color:var(--text-muted);">
+      Aucune facture en attente
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}

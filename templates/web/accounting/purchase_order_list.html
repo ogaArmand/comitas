@@ -1,0 +1,156 @@
+{% extends 'web/base.html' %}
+{% block title %}Bons de commande — Comitas e-Health{% endblock %}
+{% block page_title %}Bons de commande{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:purchase-order-create' %}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+    Nouveau bon de commande
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Bons de commande</div>
+    <div class="page-header-sub">Suivi des achats fournisseurs et comptabilisation</div>
+  </div>
+</div>
+
+{# ── Compteurs statuts ── #}
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+  <a href="{% url 'web:purchase-order-list' %}"
+     style="text-decoration:none;">
+    <div style="background:var(--white);border:1px solid var(--grey-200);
+                border-radius:10px;padding:10px 16px;font-size:12px;font-weight:600;
+                color:{% if not request.GET.status %}var(--blue){% else %}var(--grey-400){% endif %};">
+      Tous ({{ counts.draft|add:counts.approved|add:counts.ordered|add:counts.received|add:counts.invoiced|add:counts.paid }})
+    </div>
+  </a>
+  {% for val, label in statuses %}
+    {% if val != 'cancelled' %}
+    <a href="?status={{ val }}" style="text-decoration:none;">
+      <div style="background:var(--white);border:1px solid var(--grey-200);
+                  border-radius:10px;padding:10px 16px;font-size:12px;font-weight:600;
+                  color:{% if request.GET.status == val %}var(--blue){% else %}var(--grey-400){% endif %};
+                  border-color:{% if request.GET.status == val %}var(--blue){% else %}var(--grey-200){% endif %};">
+        {{ label }} {% for k, v in counts.items %}{% if k == val %}({{ v }}){% endif %}{% endfor %}
+      </div>
+    </a>
+    {% endif %}
+  {% endfor %}
+</div>
+
+{# ── Tableau ── #}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Fournisseur</th>
+          <th>Objet</th>
+          <th>Date commande</th>
+          <th style="text-align:right;">Total TTC</th>
+          <th>Statut</th>
+          <th>Comptabilité</th>
+          <th style="width:80px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for po in orders %}
+        <tr style="cursor:pointer;"
+            onclick="window.location='{% url 'web:purchase-order-detail' po.pk %}'">
+          <td>
+            <code style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;
+                         color:var(--blue);background:var(--blue-light);">
+              {{ po.reference }}
+            </code>
+          </td>
+          <td>
+            <div style="font-weight:600;color:var(--grey-900);">{{ po.supplier.name }}</div>
+            <div style="font-size:11px;color:var(--grey-400);">{{ po.supplier.code }}</div>
+          </td>
+          <td style="font-size:13px;color:var(--grey-600);max-width:200px;
+                     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            {{ po.object_description|default:"—" }}
+          </td>
+          <td style="font-size:13px;color:var(--grey-700);">
+            {{ po.order_date|date:"d/m/Y" }}
+          </td>
+          <td style="text-align:right;">
+            <strong style="font-size:14px;color:var(--grey-900);">
+              {{ po.total|floatformat:0 }}
+            </strong>
+            <span style="font-size:11px;color:var(--grey-400);"> FCFA</span>
+          </td>
+          <td>
+            <span class="badge
+              {% if po.status == 'draft' %}badge-grey
+              {% elif po.status == 'approved' %}badge-blue
+              {% elif po.status == 'ordered' %}badge-purple
+              {% elif po.status == 'received' %}badge-amber
+              {% elif po.status == 'invoiced' %}badge-amber
+              {% elif po.status == 'paid' %}badge-green
+              {% elif po.status == 'cancelled' %}badge-red
+              {% endif %}">
+              {{ po.status_icon }} {{ po.get_status_display }}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex;gap:4px;flex-direction:column;">
+              {% if po.is_reception_posted %}
+                <span style="font-size:10px;font-weight:600;color:var(--success);">
+                  ✓ Réception
+                </span>
+              {% elif po.status in 'received,invoiced,paid' %}
+                <span style="font-size:10px;font-weight:600;color:var(--red);">
+                  ⚠ Réception
+                </span>
+              {% endif %}
+              {% if po.is_payment_posted %}
+                <span style="font-size:10px;font-weight:600;color:var(--success);">
+                  ✓ Paiement
+                </span>
+              {% elif po.status == 'paid' %}
+                <span style="font-size:10px;font-weight:600;color:var(--red);">
+                  ⚠ Paiement
+                </span>
+              {% endif %}
+            </div>
+          </td>
+          <td onclick="event.stopPropagation();">
+            <a href="{% url 'web:purchase-order-detail' po.pk %}"
+               class="btn btn-outline btn-xs">Voir →</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8">
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="empty-state-title">Aucun bon de commande</div>
+              <div class="empty-state-sub">
+                <a href="{% url 'web:purchase-order-create' %}"
+                   class="btn btn-primary btn-sm" style="margin-top:10px;">
+                  + Créer un bon de commande
+                </a>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

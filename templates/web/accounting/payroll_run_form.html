@@ -1,0 +1,87 @@
+{% extends 'web/base.html' %}
+{% block title %}Nouveau lancement de paie — Comitas{% endblock %}
+{% block page_title %}Nouveau lancement de paie{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'web:payroll-run-list' %}" class="btn btn-outline btn-sm">
+  Retour à la liste
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Créer un lancement de paie</div>
+    <div class="page-header-sub">
+      Prépare une nouvelle paie mensuelle avant la sélection des employés.
+    </div>
+  </div>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="alert alert-danger">
+    <span>{{ form.non_field_errors }}</span>
+  </div>
+  {% endif %}
+
+  <div class="card" style="padding:20px;margin-bottom:20px;">
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label for="{{ form.period.id_for_label }}">Période comptable</label>
+        {{ form.period }}
+        {% if form.period.errors %}
+          <div style="color:var(--red);font-size:12px;margin-top:6px;">{{ form.period.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.journal.id_for_label }}">Journal de paie</label>
+        {{ form.journal }}
+        {% if form.journal.errors %}
+          <div style="color:var(--red);font-size:12px;margin-top:6px;">{{ form.journal.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.month.id_for_label }}">Mois</label>
+        {{ form.month }}
+        {% if form.month.errors %}
+          <div style="color:var(--red);font-size:12px;margin-top:6px;">{{ form.month.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.year.id_for_label }}">Année</label>
+        {{ form.year }}
+        {% if form.year.errors %}
+          <div style="color:var(--red);font-size:12px;margin-top:6px;">{{ form.year.errors }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-top:8px;">
+      <label for="{{ form.description.id_for_label }}">Description</label>
+      {{ form.description }}
+      {% if form.description.errors %}
+        <div style="color:var(--red);font-size:12px;margin-top:6px;">{{ form.description.errors }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card" style="padding:16px 20px;">
+    <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+      <a href="{% url 'web:payroll-run-list' %}" class="btn btn-outline">
+        Annuler
+      </a>
+      <button type="submit" class="btn btn-primary">
+        Créer le lancement
+      </button>
+    </div>
+  </div>
+</form>
+
+{% endblock %}

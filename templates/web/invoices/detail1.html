@@ -1,0 +1,171 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ invoice.reference }} — Comitas e-Health{% endblock %}
+{% block page_title %}
+  <div style="display:flex;align-items:center;gap:10px;">
+    <a href="{% url 'web:invoices' %}" style="color:var(--text-muted);text-decoration:none;font-weight:400;">Factures</a>
+    <span style="color:var(--border);">/</span>
+    {{ invoice.reference }}
+  </div>
+{% endblock %}
+
+{% block topbar_actions %}
+  <button onclick="window.print()" class="btn btn-outline btn-sm">Imprimer</button>
+  {% if invoice.status == 'pending' %}
+    <button onclick="payInvoice()" class="btn btn-primary btn-sm">Marquer comme payée</button>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+
+<!-- En-tête -->
+<div class="card" style="margin-bottom:20px;background:var(--blue);border-color:transparent;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+    <div>
+      <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:4px;">FACTURE</div>
+      <div style="font-size:22px;font-weight:600;color:#fff;">{{ invoice.reference }}</div>
+      <div style="font-size:13px;color:rgba(255,255,255,.7);margin-top:4px;">
+        Émise le {{ invoice.created_at|date:"d F Y" }}
+        {% if invoice.due_date %} · Échéance {{ invoice.due_date|date:"d F Y" }}{% endif %}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      {% if invoice.status == 'paid' %}
+        <span class="badge badge-green" style="font-size:13px;padding:6px 14px;">Payée</span>
+      {% elif invoice.status == 'pending' %}
+        <span class="badge badge-amber" style="font-size:13px;padding:6px 14px;">En attente</span>
+      {% elif invoice.status == 'cancelled' %}
+        <span class="badge badge-red" style="font-size:13px;padding:6px 14px;">Annulée</span>
+      {% endif %}
+      {% if invoice.paid_at %}
+        <div style="font-size:12px;color:rgba(255,255,255,.6);margin-top:8px;">
+          Payée le {{ invoice.paid_at|date:"d/m/Y" }}
+          {% if invoice.payment_method %}via {{ invoice.get_payment_method_display }}{% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Parties -->
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:10px;">ÉMETTEUR</div>
+    <div style="font-weight:500;margin-bottom:4px;">Comitas e-Health CI</div>
+    <div style="font-size:13px;color:var(--text-muted);">Plateforme de télémédecine</div>
+    <div style="font-size:13px;color:var(--text-muted);">N° fiscal : CI-2024-TF-08821</div>
+  </div>
+  <div class="card">
+    <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:10px;">FACTURÉ À</div>
+    <div style="font-weight:500;margin-bottom:4px;">
+      <a href="{% url 'web:patient-detail' invoice.patient.pk %}"
+         style="color:var(--blue);text-decoration:none;">{{ invoice.patient.full_name }}</a>
+    </div>
+    <div style="font-size:13px;color:var(--text-muted);">{{ invoice.patient.reference }}</div>
+    <div style="font-size:13px;color:var(--text-muted);">{{ invoice.patient.phone }}</div>
+  </div>
+</div>
+
+<!-- Lignes -->
+<div class="card" style="margin-bottom:20px;padding:0;">
+  <div style="padding:14px 20px;background:var(--blue-light);border-radius:var(--radius-lg) var(--radius-lg) 0 0;">
+    <div style="font-size:13px;font-weight:600;color:var(--blue);">Détail des prestations</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Prestation</th>
+          <th style="text-align:center;">Quantité</th>
+          <th style="text-align:right;">Prix unitaire</th>
+          <th style="text-align:right;">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in invoice.items.all %}
+        <tr>
+          <td>{{ item.description }}</td>
+          <td style="text-align:center;">{{ item.quantity }}</td>
+          <td style="text-align:right;">{{ item.unit_price|floatformat:0 }} FCFA</td>
+          <td style="text-align:right;font-weight:500;">{{ item.total|floatformat:0 }} FCFA</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <!-- Totaux -->
+  <div style="padding:16px 20px;border-top:0.5px solid var(--border);">
+    <div style="display:flex;justify-content:flex-end;">
+      <div style="width:260px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
+          <span style="color:var(--text-muted);">Sous-total</span>
+          <span>{{ invoice.subtotal|floatformat:0 }} FCFA</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
+          <span style="color:var(--text-muted);">TVA ({{ invoice.tax_rate }}%)</span>
+          <span>{{ invoice.tax_amount|floatformat:0 }} FCFA</span>
+        </div>
+        {% if invoice.discount > 0 %}
+        <div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
+          <span style="color:var(--text-muted);">Remise</span>
+          <span>- {{ invoice.discount|floatformat:0 }} FCFA</span>
+        </div>
+        {% endif %}
+        <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:600;padding:10px 0 0;border-top:0.5px solid var(--border);margin-top:6px;">
+          <span>Total</span>
+          <span style="color:var(--blue);">{{ invoice.total|floatformat:0 }} FCFA</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Paiement -->
+{% if invoice.status == 'pending' %}
+<div class="card">
+  <div class="card-title">Enregistrer le paiement</div>
+  <div style="display:flex;gap:12px;align-items:flex-end;">
+    <div class="form-group" style="flex:1;margin:0;">
+      <label>Mode de paiement</label>
+      <select id="payment-method">
+        <option value="mobile_money">Mobile Money (Orange / MTN)</option>
+        <option value="wave">Wave</option>
+        <option value="card">Carte bancaire</option>
+        <option value="bank_transfer">Virement bancaire</option>
+        <option value="cash">Espèces</option>
+      </select>
+    </div>
+    <button onclick="payInvoice()" class="btn btn-primary" style="white-space:nowrap;">
+      Confirmer le paiement — {{ invoice.total|floatformat:0 }} FCFA
+    </button>
+  </div>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+async function payInvoice() {
+  const method = document.getElementById('payment-method')?.value || 'mobile_money';
+  if (!confirm('Confirmer le paiement de {{ invoice.total|floatformat:0 }} FCFA ?')) return;
+  try {
+    const res = await fetch('/api/invoices/{{ invoice.pk }}/pay/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}',
+        'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
+      },
+      body: JSON.stringify({ payment_method: method })
+    });
+    if (res.ok) {
+      location.reload();
+    } else {
+      const err = await res.json();
+      alert('Erreur : ' + JSON.stringify(err));
+    }
+  } catch(e) {
+    alert('Erreur de connexion.');
+  }
+}
+</script>
+{% endblock %}
+{% endblock %}

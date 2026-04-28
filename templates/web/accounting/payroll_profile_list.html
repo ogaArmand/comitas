@@ -1,0 +1,133 @@
+{% extends 'web/base.html' %}
+{% block title %}Profils de paie — Comitas{% endblock %}
+{% block page_title %}Profils de paie{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'web:payroll-run-list' %}" class="btn btn-outline btn-sm">
+  Lancements de paie
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Profils de paie</div>
+    <div class="page-header-sub">
+      Configuration des salaires de base et des paramètres de paie des employés.
+    </div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px 20px;margin-bottom:20px;">
+  <form method="get" class="filter-bar" style="margin-bottom:0;display:flex;gap:10px;flex-wrap:wrap;">
+    <input
+      type="text"
+      name="q"
+      value="{{ request.GET.q }}"
+      placeholder="Employé, poste..."
+      style="min-width:240px;"
+    >
+
+    <select name="is_active">
+      <option value="">Tous</option>
+      <option value="true" {% if request.GET.is_active == 'true' %}selected{% endif %}>Actifs</option>
+      <option value="false" {% if request.GET.is_active == 'false' %}selected{% endif %}>Inactifs</option>
+    </select>
+
+    <button type="submit" class="btn btn-primary btn-sm">
+      Filtrer
+    </button>
+  </form>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Employé</th>
+          <th>Code</th>
+          <th>Poste</th>
+          <th>Salaire de base</th>
+          <th>Mode paiement</th>
+          <th>Compte charge</th>
+          <th>Compte à payer</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        {% for profile in profiles %}
+        <tr>
+          <td>
+            <strong>{{ profile.employee }}</strong>
+          </td>
+
+          <td>
+            {{ profile.employee_code|default:"—" }}
+          </td>
+
+          <td>
+            {{ profile.job_title|default:"—" }}
+          </td>
+
+          <td>
+            <strong>{{ profile.salary_base|floatformat:2 }}</strong>
+          </td>
+
+          <td>
+            {% if profile.payment_method == 'bank_transfer' %}
+              <span class="badge badge-blue">Virement</span>
+            {% elif profile.payment_method == 'cash' %}
+              <span class="badge badge-grey">Espèces</span>
+            {% elif profile.payment_method == 'mobile_money' %}
+              <span class="badge badge-green">Mobile Money</span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+
+          <td>
+            {% if profile.account_salary_expense %}
+              {{ profile.account_salary_expense.number }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+
+          <td>
+            {% if profile.account_salary_payable %}
+              {{ profile.account_salary_payable.number }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+
+          <td>
+            {% if profile.is_active %}
+              <span class="badge badge-green">Actif</span>
+            {% else %}
+              <span class="badge badge-grey">Inactif</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8">
+            <div class="empty-state">
+              <div class="empty-state-title">Aucun profil de paie</div>
+              <div class="empty-state-sub">
+                Configure les profils pour pouvoir lancer la paie.
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

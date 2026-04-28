@@ -1,0 +1,90 @@
+{% extends 'web/base.html' %}
+{% block title %}Nouvelle écriture — Comitas{% endblock %}
+{% block page_title %}Nouvelle écriture comptable{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Nouvelle écriture comptable</div>
+    <div class="page-header-sub">Saisir une opération équilibrée débit/crédit.</div>
+  </div>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+
+  <div class="card" style="padding:20px;margin-bottom:20px;">
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">
+      {% for field in form %}
+      <div>
+        <label style="display:block;font-weight:700;margin-bottom:6px;">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+          <div style="color:#A32D2D;font-size:12px;margin-top:4px;">{{ field.errors }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card" style="padding:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <h3 style="font-size:16px;">Lignes d'écriture</h3>
+      <span style="font-size:12px;color:var(--grey-500);">Au moins 2 lignes — débit = crédit</span>
+    </div>
+
+    {{ formset.management_form }}
+
+    {% if formset.non_form_errors %}
+      <div style="background:#FCEBEB;color:#A32D2D;padding:12px 14px;border-radius:10px;margin-bottom:14px;">
+        {{ formset.non_form_errors }}
+      </div>
+    {% endif %}
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Pos.</th>
+            <th>Compte</th>
+            <th>Auxiliaire</th>
+            <th>Tiers</th>
+            <th>Libellé</th>
+            <th>Débit</th>
+            <th>Crédit</th>
+            <th>Suppr.</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line_form in formset %}
+          <tr>
+            <td>{{ line_form.position }}</td>
+            <td>{{ line_form.account }}</td>
+            <td>{{ line_form.auxiliary_account }}</td>
+            <td>{{ line_form.third_party }}</td>
+            <td>{{ line_form.label }}</td>
+            <td>{{ line_form.debit }}</td>
+            <td>{{ line_form.credit }}</td>
+            <td>
+              {% if line_form.instance.pk %}{{ line_form.DELETE }}{% endif %}
+            </td>
+          </tr>
+          {% if line_form.errors %}
+          <tr>
+            <td colspan="8">
+              <div style="color:#A32D2D;font-size:12px;">{{ line_form.errors }}</div>
+            </td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:18px;display:flex;gap:10px;">
+      <button type="submit" class="btn btn-primary">Enregistrer l’écriture</button>
+      <a href="{% url 'web:accounting-entry-list' %}" class="btn btn-outline">Annuler</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

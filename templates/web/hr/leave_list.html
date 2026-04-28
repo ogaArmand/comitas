@@ -1,0 +1,176 @@
+{% extends 'web/base.html' %}
+{% block title %}Congés — Comitas e-Health{% endblock %}
+{% block page_title %}Congés{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:leave-create' %}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Nouvelle demande
+  </a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .status-tabs { display:inline-flex;gap:2px;background:var(--grey-100);border-radius:12px;padding:4px;flex-wrap:wrap;margin-bottom:20px; }
+  .status-tab { display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;color:var(--grey-500);background:transparent;transition:all .15s;white-space:nowrap; }
+  .status-tab:hover { background:var(--white);color:var(--grey-700); }
+  .status-tab.active { background:var(--white);color:var(--grey-900);box-shadow:var(--shadow-sm); }
+  .status-dot { width:7px;height:7px;border-radius:50%;flex-shrink:0; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Demandes de congés</div>
+    <div class="page-header-sub">Gestion et approbation des absences</div>
+  </div>
+</div>
+
+{# Onglets statuts #}
+<div class="status-tabs">
+  <a href="{% url 'web:leave-list' %}"
+     class="status-tab {% if not request.GET.status %}active{% endif %}">Toutes</a>
+  <a href="{% url 'web:leave-list' %}?status=pending"
+     class="status-tab {% if request.GET.status == 'pending' %}active{% endif %}">
+    <span class="status-dot" style="background:var(--warning);"></span>En attente
+  </a>
+  <a href="{% url 'web:leave-list' %}?status=approved"
+     class="status-tab {% if request.GET.status == 'approved' %}active{% endif %}">
+    <span class="status-dot" style="background:var(--success);"></span>Approuvées
+  </a>
+  <a href="{% url 'web:leave-list' %}?status=rejected"
+     class="status-tab {% if request.GET.status == 'rejected' %}active{% endif %}">
+    <span class="status-dot" style="background:var(--red);"></span>Refusées
+  </a>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:220px;">Employé</th>
+          <th>Type de congé</th>
+          <th>Période</th>
+          <th>Durée</th>
+          <th>Motif</th>
+          <th>Statut</th>
+          <th style="width:140px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for leave in leaves %}
+        <tr {% if leave.status == 'pending' %}style="background:#fffbf0;"{% endif %}>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="avatar avatar-sm">
+                {{ leave.employee.first_name|first|upper }}{{ leave.employee.last_name|first|upper }}
+              </div>
+              <div>
+                <div style="font-weight:700;color:var(--grey-900);">{{ leave.employee.full_name }}</div>
+                <div style="font-size:11px;color:var(--grey-400);">{{ leave.employee.get_role_display }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span style="font-size:13px;font-weight:600;color:var(--grey-700);">
+              {{ leave.get_leave_type_display }}
+            </span>
+          </td>
+          <td>
+            <div style="font-weight:700;font-size:13px;color:var(--grey-900);">
+              {{ leave.start_date|date:"d/m/Y" }}
+            </div>
+            <div style="font-size:11px;color:var(--grey-400);">
+              au {{ leave.end_date|date:"d/m/Y" }}
+            </div>
+          </td>
+          <td>
+            <span class="badge badge-blue">{{ leave.duration_days }} jour{{ leave.duration_days|pluralize }}</span>
+          </td>
+          <td>
+            <div style="font-size:12px;color:var(--grey-500);max-width:180px;
+                        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              {{ leave.reason|default:"—" }}
+            </div>
+          </td>
+          <td>
+            {% if leave.status == 'pending' %}
+              <span class="badge badge-amber">⏳ En attente</span>
+            {% elif leave.status == 'approved' %}
+              <span class="badge badge-green">✓ Approuvée</span>
+            {% else %}
+              <span class="badge badge-red">✕ Refusée</span>
+            {% endif %}
+            {% if leave.reviewed_by %}
+              <div style="font-size:10px;color:var(--grey-400);margin-top:3px;">
+                par {{ leave.reviewed_by.first_name }}
+              </div>
+            {% endif %}
+          </td>
+          <td>
+            {% if leave.status == 'pending' %}
+              <div style="display:flex;gap:6px;">
+                <form method="post" action="{% url 'web:leave-review' leave.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="approve">
+                  <button type="submit" class="btn btn-primary btn-xs">✓ Approuver</button>
+                </form>
+                <form method="post" action="{% url 'web:leave-review' leave.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="reject">
+                  <button type="submit" class="btn btn-outline btn-xs"
+                          style="color:var(--red);border-color:var(--red);">✕</button>
+                </form>
+              </div>
+            {% else %}
+              <span style="font-size:11px;color:var(--grey-300);">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="4" width="18" height="18" rx="2"/>
+                  <path d="M16 2v4M8 2v4M3 10h18"/>
+                </svg>
+              </div>
+              <div class="empty-state-title">Aucune demande de congé</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+  <div style="display:flex;align-items:center;justify-content:flex-end;
+              padding:14px 20px;border-top:1px solid var(--grey-200);background:var(--grey-50);">
+    <div class="pagination" style="margin-top:0;">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&status={{ request.GET.status }}" class="page-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        </a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}<span class="page-link active">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?page={{ num }}&status={{ request.GET.status }}" class="page-link">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&status={{ request.GET.status }}" class="page-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

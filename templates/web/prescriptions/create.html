@@ -1,0 +1,252 @@
+{% extends 'web/base.html' %}
+{% block title %}Nouvelle ordonnance — Comitas e-Health{% endblock %}
+{% block page_title %}Nouvelle ordonnance{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'web:consultations' %}" class="btn btn-outline btn-sm">← Retour</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .med-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+    padding: 14px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .med-row:first-child { padding-top: 0; }
+  .med-row:last-child  { border-bottom: none; }
+
+  .remove-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 0.5px solid var(--danger-light);
+    background: var(--danger-light);
+    color: var(--danger);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .remove-btn:hover { background: var(--danger); color: #fff; }
+
+  .add-med-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    color: var(--blue);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    background: none;
+    border: none;
+    text-decoration: none;
+  }
+  .add-med-btn:hover { opacity: 0.75; }
+
+  .consult-info {
+    background: var(--teal-light);
+    border: 0.5px solid rgba(29,158,117,.25);
+    border-radius: var(--radius-lg);
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .consult-info svg { flex-shrink: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:900px;">
+
+  {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+
+    <!-- ── Sélection consultation ─────────────────────────────────────── -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Consultation liée *</div>
+
+      <div class="form-group">
+        <label>Choisir une consultation (sans ordonnance)</label>
+        <select name="consultation" required id="consultation-select"
+                onchange="updateConsultInfo(this)">
+          <option value="">-- Sélectionner une consultation --</option>
+          {% for c in consultations %}
+            <option value="{{ c.pk }}"
+              {% if request.GET.consultation == c.pk|stringformat:'s' %}selected{% endif %}
+              data-patient="{{ c.patient.full_name }}"
+              data-date="{{ c.consulted_at|date:'d/m/Y' }}"
+              data-complaint="{{ c.chief_complaint|truncatechars:60 }}">
+              {{ c.patient.full_name }} — {{ c.consulted_at|date:"d/m/Y" }}
+              ({{ c.reference }})
+            </option>
+          {% empty %}
+            <option disabled>Aucune consultation disponible</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Info consultation sélectionnée -->
+      <div id="consult-info" class="consult-info" style="display:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+             stroke="var(--teal)" stroke-width="2">
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+        </svg>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:var(--teal);" id="info-patient"></div>
+          <div style="font-size:12px;color:#085041;" id="info-date"></div>
+          <div style="font-size:12px;color:#085041;" id="info-complaint"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Médicaments ───────────────────────────────────────────────── -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Médicaments prescrits</div>
+
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;
+                  padding-bottom:8px;border-bottom:0.5px solid var(--border);
+                  margin-bottom:4px;">
+        <span style="font-size:11px;font-weight:600;color:var(--text-muted);">MÉDICAMENT</span>
+        <span style="font-size:11px;font-weight:600;color:var(--text-muted);">DOSAGE</span>
+        <span style="font-size:11px;font-weight:600;color:var(--text-muted);">DURÉE</span>
+        <span></span>
+      </div>
+
+      <div id="medications-list">
+        <!-- Ligne 1 par défaut -->
+        <div class="med-row">
+          <div class="form-group" style="margin:0;">
+            <input type="text" name="medication[]"
+                   placeholder="Ex: Amoxicilline 500mg" required>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <input type="text" name="dosage[]"
+                   placeholder="Ex: 3 fois/jour">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <input type="text" name="duration[]"
+                   placeholder="Ex: 7 jours">
+          </div>
+          <button type="button" class="remove-btn"
+                  onclick="removeMed(this)" title="Supprimer">×</button>
+        </div>
+      </div>
+
+      <button type="button" class="add-med-btn" onclick="addMedication()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+        </svg>
+        Ajouter un médicament
+      </button>
+    </div>
+
+    <!-- ── Instructions générales ────────────────────────────────────── -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Instructions générales</div>
+      <div class="form-group">
+        <label>Recommandations au patient (repos, alimentation, suivi...)</label>
+        <textarea name="instructions" rows="3"
+                  placeholder="Ex: Éviter l'alcool, consulter en urgence si fièvre > 39°C..."></textarea>
+      </div>
+    </div>
+
+    <!-- ── Validité ──────────────────────────────────────────────────── -->
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card-title">Validité de l'ordonnance</div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>Date d'expiration (optionnel)</label>
+          <input type="date" name="valid_until">
+        </div>
+        <div class="form-group">
+          <label>Renouvellement</label>
+          <select name="renewable">
+            <option value="false">Non renouvelable</option>
+            <option value="true">Renouvelable 1 fois</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <a href="{% url 'web:consultations' %}" class="btn btn-outline">Annuler</a>
+      <button type="submit" class="btn btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <path d="M14 2v6h6"/>
+        </svg>
+        Émettre l'ordonnance
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Afficher info consultation sélectionnée ───────────────────────────────
+function updateConsultInfo(select) {
+  const opt  = select.options[select.selectedIndex];
+  const info = document.getElementById('consult-info');
+  if (!opt.value) {
+    info.style.display = 'none';
+    return;
+  }
+  document.getElementById('info-patient').textContent   = opt.dataset.patient || '';
+  document.getElementById('info-date').textContent      = 'Date : ' + (opt.dataset.date || '');
+  document.getElementById('info-complaint').textContent = 'Motif : ' + (opt.dataset.complaint || '');
+  info.style.display = 'flex';
+}
+
+// Déclencher si une consultation est pré-sélectionnée
+document.addEventListener('DOMContentLoaded', function() {
+  const sel = document.getElementById('consultation-select');
+  if (sel && sel.value) updateConsultInfo(sel);
+});
+
+// ── Ajouter une ligne médicament ──────────────────────────────────────────
+function addMedication() {
+  const list = document.getElementById('medications-list');
+  const row  = document.createElement('div');
+  row.className = 'med-row';
+  row.innerHTML = `
+    <div class="form-group" style="margin:0;">
+      <input type="text" name="medication[]" placeholder="Ex: Paracétamol 1g" required>
+    </div>
+    <div class="form-group" style="margin:0;">
+      <input type="text" name="dosage[]" placeholder="Ex: 2 fois/jour">
+    </div>
+    <div class="form-group" style="margin:0;">
+      <input type="text" name="duration[]" placeholder="Ex: 5 jours">
+    </div>
+    <button type="button" class="remove-btn" onclick="removeMed(this)" title="Supprimer">×</button>
+  `;
+  list.appendChild(row);
+  row.querySelector('input').focus();
+}
+
+// ── Supprimer une ligne médicament ────────────────────────────────────────
+function removeMed(btn) {
+  const rows = document.querySelectorAll('#medications-list .med-row');
+  if (rows.length <= 1) {
+    // Garder au minimum 1 ligne — juste vider les champs
+    btn.closest('.med-row').querySelectorAll('input').forEach(i => i.value = '');
+    return;
+  }
+  btn.closest('.med-row').remove();
+}
+</script>
+{% endblock %}

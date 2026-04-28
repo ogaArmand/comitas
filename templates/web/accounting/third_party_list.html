@@ -1,0 +1,56 @@
+{% extends 'web/base.html' %}
+{% block title %}Tiers — Comitas{% endblock %}
+{% block page_title %}Tiers{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-title">Tiers</div>
+    <div class="page-header-sub">Clients, fournisseurs, employés, organismes.</div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px 20px;margin-bottom:20px;">
+  <form method="get" class="filter-bar" style="margin-bottom:0;gap:10px;display:flex;flex-wrap:wrap;">
+    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Code, nom, téléphone, email" style="min-width:260px;">
+    <select name="third_party_type">
+      <option value="">Tous types</option>
+      {% for value, label in third_party_types %}
+        <option value="{{ value }}" {% if request.GET.third_party_type == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+  </form>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Nom</th>
+          <th>Type</th>
+          <th>Téléphone</th>
+          <th>Email</th>
+          <th>Utilisateur lié</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in third_parties %}
+        <tr>
+          <td><strong>{{ item.code }}</strong></td>
+          <td>{{ item.name }}</td>
+          <td>{{ item.get_third_party_type_display }}</td>
+          <td>{{ item.phone|default:"—" }}</td>
+          <td>{{ item.email|default:"—" }}</td>
+          <td>{{ item.linked_user|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6"><div class="empty-state"><div class="empty-state-title">Aucun tiers</div></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

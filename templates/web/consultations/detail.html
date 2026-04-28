@@ -1,0 +1,452 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ consultation.reference }} — Comitas e-Health{% endblock %}
+{% block page_title %}
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;">
+    <a href="{% url 'web:consultations' %}"
+       style="color:var(--grey-400);text-decoration:none;font-weight:500;">Consultations</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+         stroke="var(--grey-300)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    <span style="color:var(--grey-900);font-weight:800;">{{ consultation.reference }}</span>
+  </div>
+{% endblock %}
+
+{% block topbar_actions %}
+  {% if consultation.prescription %}
+    <a href="{% url 'web:prescription-detail' consultation.prescription.pk %}"
+       class="btn btn-outline btn-sm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/>
+      </svg>
+      Ordonnance
+    </a>
+  {% endif %}
+  {% if consultation.invoice %}
+    <a href="{% url 'web:invoice-detail' consultation.invoice.pk %}"
+       class="btn btn-outline btn-sm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+      </svg>
+      Facture
+    </a>
+  {% endif %}
+  <button onclick="window.print()" class="btn btn-outline btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="6 9 6 2 18 2 18 9"/>
+      <path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
+      <rect x="6" y="14" width="12" height="8"/>
+    </svg>
+    Imprimer
+  </button>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .info-field {
+    margin-bottom: 16px;
+  }
+  .info-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--grey-400);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    margin-bottom: 5px;
+  }
+  .info-value {
+    font-size: 13px;
+    color: var(--grey-900);
+    line-height: 1.6;
+  }
+  .info-value.bold { font-weight: 700; }
+  .vital-box-new {
+    background: var(--grey-50);
+    border: 1px solid var(--grey-200);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+  }
+  .vital-box-new .v-label {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--grey-400);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 6px;
+  }
+  .vital-box-new .v-value {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .vital-box-new .v-unit {
+    font-size: 10px;
+    color: var(--grey-400);
+    margin-top: 4px;
+  }
+  .v-ok    { color: var(--success); }
+  .v-warn  { color: var(--warning); }
+  .v-alert { color: var(--red); }
+  .v-normal{ color: var(--grey-900); }
+  @media print {
+    .sidebar, .topbar, .topbar-actions, button { display: none !important; }
+    .main { margin-left: 0 !important; }
+    .page-content { padding: 0 !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Hero card ── #}
+<div style="background:linear-gradient(135deg,var(--blue) 0%,var(--blue-dark) 100%);
+            border-radius:var(--radius-xl);padding:24px 28px;margin-bottom:24px;
+            box-shadow:var(--shadow-blue);">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
+
+    {# Gauche : référence + date #}
+    <div>
+      <div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:700;
+                  text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">
+        Consultation médicale
+      </div>
+      <div style="font-size:22px;font-weight:800;color:#fff;letter-spacing:-.02em;">
+        {{ consultation.reference }}
+      </div>
+      <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:6px;display:flex;align-items:center;gap:6px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <path d="M16 2v4M8 2v4M3 10h18"/>
+        </svg>
+        {{ consultation.consulted_at|date:"l d F Y à H:i" }}
+      </div>
+    </div>
+
+    {# Droite : patient + médecin #}
+    <div style="display:flex;gap:32px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:700;
+                    text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">
+          Patient
+        </div>
+        <a href="{% url 'web:patient-detail' consultation.patient.pk %}"
+           style="font-size:15px;font-weight:700;color:#fff;text-decoration:none;
+                  display:flex;align-items:center;gap:8px;">
+          <div style="width:32px;height:32px;border-radius:50%;
+                      background:rgba(255,255,255,.2);
+                      display:flex;align-items:center;justify-content:center;
+                      font-size:13px;font-weight:800;">
+            {{ consultation.patient.first_name|first|upper }}{{ consultation.patient.last_name|first|upper }}
+          </div>
+          {{ consultation.patient.full_name }}
+        </a>
+        <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;margin-left:40px;">
+          {{ consultation.patient.reference }}
+        </div>
+      </div>
+      {% if consultation.doctor %}
+      <div>
+        <div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:700;
+                    text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">
+          Médecin
+        </div>
+        <div style="font-size:15px;font-weight:700;color:#fff;">
+          {{ consultation.doctor.full_name }}
+        </div>
+        <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">
+          {{ consultation.doctor.specialties.first.name|default:"Médecin généraliste" }}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{# ── Grille principale ── #}
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  {# ── Informations cliniques ── #}
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;
+                padding-bottom:16px;border-bottom:1px solid var(--grey-200);">
+      <div style="width:34px;height:34px;background:var(--blue-light);border-radius:9px;
+                  display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+             stroke="var(--blue)" stroke-width="2">
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:14px;font-weight:800;color:var(--grey-900);">Informations cliniques</div>
+        <div style="font-size:11px;color:var(--grey-400);">Anamnèse et diagnostic</div>
+      </div>
+    </div>
+
+    <div class="info-field">
+      <div class="info-label">Motif de consultation</div>
+      <div class="info-value bold">{{ consultation.chief_complaint|default:"—" }}</div>
+    </div>
+
+    {% if consultation.clinical_notes %}
+    <div class="info-field">
+      <div class="info-label">Notes cliniques</div>
+      <div class="info-value">{{ consultation.clinical_notes|linebreaks }}</div>
+    </div>
+    {% endif %}
+
+    {% if consultation.diagnosis %}
+    <div class="info-field">
+      <div class="info-label">Diagnostic</div>
+      <div style="background:var(--blue-light);border-left:3px solid var(--blue);
+                  padding:10px 14px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;">
+        <div style="font-size:13px;font-weight:700;color:var(--blue);">
+          {{ consultation.diagnosis }}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if consultation.treatment_plan %}
+    <div class="info-field" style="margin-bottom:0;">
+      <div class="info-label">Plan de traitement</div>
+      <div class="info-value">{{ consultation.treatment_plan|linebreaks }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ── Signes vitaux ── #}
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;
+                padding-bottom:16px;border-bottom:1px solid var(--grey-200);">
+      <div style="width:34px;height:34px;background:var(--red-light);border-radius:9px;
+                  display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+             stroke="var(--red)" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:14px;font-weight:800;color:var(--grey-900);">Signes vitaux</div>
+        {% if consultation.vital_signs %}
+          <div style="font-size:11px;color:var(--grey-400);">
+            Enregistrés le {{ consultation.vital_signs.recorded_at|date:"d/m/Y à H:i" }}
+          </div>
+        {% else %}
+          <div style="font-size:11px;color:var(--grey-400);">Non renseignés</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if consultation.vital_signs %}
+      {% with v=consultation.vital_signs %}
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;">
+
+        <div class="vital-box-new">
+          <div class="v-label">Tension</div>
+          <div class="v-value {% if v.systolic_bp > 140 %}v-alert{% elif v.systolic_bp > 130 %}v-warn{% else %}v-ok{% endif %}">
+            {{ v.blood_pressure|default:"—" }}
+          </div>
+          <div class="v-unit">mmHg</div>
+        </div>
+
+        <div class="vital-box-new">
+          <div class="v-label">Fréq. card.</div>
+          <div class="v-value {% if v.heart_rate > 100 or v.heart_rate < 60 %}v-warn{% else %}v-ok{% endif %}">
+            {{ v.heart_rate|default:"—" }}
+          </div>
+          <div class="v-unit">bpm</div>
+        </div>
+
+        <div class="vital-box-new">
+          <div class="v-label">Température</div>
+          <div class="v-value {% if v.temperature > 38 %}v-alert{% else %}v-ok{% endif %}">
+            {{ v.temperature|default:"—" }}
+          </div>
+          <div class="v-unit">°C</div>
+        </div>
+
+        <div class="vital-box-new">
+          <div class="v-label">SpO2</div>
+          <div class="v-value {% if v.spo2 < 95 %}v-alert{% else %}v-ok{% endif %}">
+            {{ v.spo2|default:"—" }}
+          </div>
+          <div class="v-unit">%</div>
+        </div>
+
+        <div class="vital-box-new">
+          <div class="v-label">Glycémie</div>
+          <div class="v-value {% if v.blood_glucose > 1.26 %}v-warn{% else %}v-ok{% endif %}">
+            {{ v.blood_glucose|default:"—" }}
+          </div>
+          <div class="v-unit">g/L</div>
+        </div>
+
+        <div class="vital-box-new">
+          <div class="v-label">Poids</div>
+          <div class="v-value v-normal">{{ v.weight_kg|default:"—" }}</div>
+          <div class="v-unit">kg</div>
+        </div>
+
+        <div class="vital-box-new">
+          <div class="v-label">Taille</div>
+          <div class="v-value v-normal">{{ v.height_cm|default:"—" }}</div>
+          <div class="v-unit">cm</div>
+        </div>
+
+        <div class="vital-box-new">
+          <div class="v-label">IMC</div>
+          <div class="v-value {% if v.bmi > 30 %}v-alert{% elif v.bmi > 25 %}v-warn{% else %}v-ok{% endif %}">
+            {{ v.bmi|default:"—" }}
+          </div>
+          <div class="v-unit">kg/m²</div>
+        </div>
+
+      </div>
+
+      {# Légende couleurs #}
+      <div style="display:flex;gap:16px;font-size:10px;font-weight:600;color:var(--grey-400);
+                  padding-top:10px;border-top:1px solid var(--grey-200);">
+        <span style="color:var(--success);">● Normal</span>
+        <span style="color:var(--warning);">● Attention</span>
+        <span style="color:var(--red);">● Critique</span>
+      </div>
+      {% endwith %}
+    {% else %}
+      <div class="empty-state" style="padding:24px;">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+        </div>
+        <div class="empty-state-title">Aucun signe vital</div>
+        <div class="empty-state-sub">Non enregistrés pour cette consultation</div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ── Ordonnance ── #}
+{% if consultation.prescription %}
+<div class="card" style="margin-bottom:24px;padding:0;overflow:hidden;">
+  <div style="display:flex;align-items:center;justify-content:space-between;
+              padding:16px 22px;border-bottom:1px solid var(--grey-200);">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:34px;height:34px;background:var(--success-light);border-radius:9px;
+                  display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+             stroke="var(--success)" stroke-width="2">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:14px;font-weight:800;color:var(--grey-900);">Ordonnance</div>
+        <code style="font-size:11px;color:var(--grey-400);">
+          {{ consultation.prescription.reference }}
+        </code>
+      </div>
+    </div>
+    <a href="{% url 'web:prescription-detail' consultation.prescription.pk %}"
+       class="btn btn-outline btn-sm">
+      Voir / Imprimer →
+    </a>
+  </div>
+
+  <div class="table-wrap" style="border:none;border-radius:0;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:32px;">#</th>
+          <th>Médicament</th>
+          <th>Posologie</th>
+          <th>Durée</th>
+          <th>Instructions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in consultation.prescription.items.all %}
+        <tr>
+          <td style="color:var(--grey-400);font-size:12px;text-align:center;">
+            {{ forloop.counter }}
+          </td>
+          <td style="font-weight:700;color:var(--grey-900);">{{ item.medication }}</td>
+          <td><span class="badge badge-blue">{{ item.dosage }}</span></td>
+          <td><span class="badge badge-green">{{ item.duration }}</span></td>
+          <td style="font-size:12px;color:var(--grey-500);">{{ item.instructions|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" style="text-align:center;padding:20px;color:var(--grey-400);">
+            Aucun médicament prescrit
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if consultation.prescription.instructions %}
+  <div style="margin:16px;padding:12px 16px;background:var(--warning-light);
+              border-left:3px solid var(--warning);border-radius:0 var(--radius-sm) var(--radius-sm) 0;">
+    <div style="font-size:11px;font-weight:700;color:var(--warning);margin-bottom:4px;
+                text-transform:uppercase;letter-spacing:.05em;">Instructions générales</div>
+    <div style="font-size:13px;color:#5A3A00;">{{ consultation.prescription.instructions }}</div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ── Facture liée ── #}
+{% if consultation.invoice %}
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:44px;height:44px;background:var(--blue-light);border-radius:12px;
+                  display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="var(--blue)" stroke-width="2">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--grey-400);
+                    text-transform:uppercase;letter-spacing:.05em;">Facture liée</div>
+        <code style="font-size:13px;color:var(--blue);font-weight:700;">
+          {{ consultation.invoice.reference }}
+        </code>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:24px;">
+      <div>
+        <div style="font-size:11px;color:var(--grey-400);">Montant total</div>
+        <div style="font-size:22px;font-weight:800;color:var(--grey-900);">
+          {{ consultation.invoice.total|floatformat:0 }}
+          <span style="font-size:13px;font-weight:500;color:var(--grey-400);">FCFA</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--grey-400);">Statut</div>
+        {% if consultation.invoice.status == 'paid' %}
+          <span class="badge badge-green" style="font-size:13px;padding:5px 14px;">✓ Payée</span>
+        {% else %}
+          <span class="badge badge-amber" style="font-size:13px;padding:5px 14px;">En attente</span>
+        {% endif %}
+      </div>
+      <a href="{% url 'web:invoice-detail' consultation.invoice.pk %}"
+         class="btn btn-primary btn-sm">
+        Voir la facture →
+      </a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

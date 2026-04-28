@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comitas e-Health — Télémédecine 360°</title>
+  <meta name="description" content="Comitas e-Health 360° : téléconsultation, services médicaux et équipement médical en Côte d'Ivoire." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --primary-blue: #233584;
+      --primary-blue-soft: #628AB6;
+      --primary-red: #BC3943;
+      --primary-red-dark: #A82F39;
+      --primary-grey: #C2CCD5;
+
+      --navy: #18254f;
+      --navy-2: #22316c;
+      --white: #ffffff;
+      --light-bg: #f6f8fc;
+      --soft-bg: #eef3f8;
+      --text-dark: #1f2a44;
+      --text-soft: #64748b;
+      --line: rgba(35, 53, 132, 0.12);
+      --success: #25b38a;
+
+      --gradient-brand: linear-gradient(135deg, #233584 0%, #628AB6 58%, #BC3943 100%);
+      --gradient-soft: linear-gradient(180deg, #ffffff 0%, #f6f8fc 100%);
+      --shadow-soft: 0 12px 32px rgba(35, 53, 132, 0.08);
+      --shadow-hover: 0 22px 50px rgba(35, 53, 132, 0.16);
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --container: 1200px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --font-display: 'Playfair Display', serif;
+      --font-body: 'Outfit', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      color: var(--text-dark);
+      background: var(--white);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    a { text-decoration: none; color: inherit; }
+    button, input { font: inherit; }
+
+    .container {
+      width: min(var(--container), calc(100% - 40px));
+      margin-inline: auto;
+    }
+
+    .section {
+      padding: 100px 0;
+      position: relative;
+    }
+
+    .section-alt { background: var(--light-bg); }
+
+    .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--primary-red);
+      margin-bottom: 18px;
+    }
+    .section-kicker::before {
+      content: "";
+      width: 28px;
+      height: 2px;
+      background: var(--primary-red);
+      border-radius: 10px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.2rem, 4.2vw, 4rem);
+      line-height: 1.05;
+      color: var(--primary-blue);
+      margin-bottom: 18px;
+    }
+    .section-title .accent { color: var(--primary-red); }
+
+    .section-subtitle {
+      max-width: 720px;
+      font-size: 1.05rem;
+      line-height: 1.8;
+      color: var(--text-soft);
+      margin-bottom: 52px;
+    }
+
+    .navbar {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 1000;
+      height: 82px;
+      display: flex;
+      align-items: center;
+      transition: .3s ease;
+      background: rgba(255,255,255,.72);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(194,204,213,.22);
+    }
+    .navbar.scrolled {
+      background: rgba(255,255,255,.95);
+      box-shadow: 0 10px 30px rgba(24,37,79,.08);
+    }
+    .nav-wrap {
+      width: min(var(--container), calc(100% - 40px));
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: var(--gradient-brand);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 12px 26px rgba(35,53,132,.18);
+      flex-shrink: 0;
+    }
+    .brand-mark svg { width: 24px; height: 24px; }
+    .brand-text { line-height: 1; }
+    .brand-title {
+      font-weight: 800;
+      color: var(--primary-blue);
+      font-size: 1.2rem;
+      letter-spacing: -.02em;
+    }
+    .brand-sub {
+      color: var(--primary-red);
+      font-size: .78rem;
+      margin-top: 5px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+    .nav-links a {
+      position: relative;
+      color: var(--primary-blue);
+      font-weight: 600;
+      font-size: .97rem;
+      transition: .25s ease;
+    }
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -7px;
+      width: 100%;
+      height: 2px;
+      background: var(--primary-red);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .25s var(--ease);
+    }
+    .nav-links a:hover::after { transform: scaleX(1); }
+    .nav-links a:hover { color: var(--primary-red); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: none;
+      cursor: pointer;
+      transition: .25s var(--ease);
+      font-weight: 700;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .btn-outline {
+      height: 46px;
+      padding: 0 20px;
+      color: var(--primary-blue);
+      background: rgba(255,255,255,.84);
+      border: 1px solid rgba(35,53,132,.16);
+    }
+    .btn-outline:hover {
+      transform: translateY(-2px);
+      border-color: rgba(188,57,67,.34);
+      color: var(--primary-red);
+    }
+    .btn-primary {
+      height: 48px;
+      padding: 0 24px;
+      color: #fff;
+      background: var(--primary-red);
+      box-shadow: 0 14px 28px rgba(188,57,67,.22);
+    }
+    .btn-primary:hover {
+      background: var(--primary-red-dark);
+      transform: translateY(-2px);
+    }
+    .btn-soft {
+      height: 54px;
+      padding: 0 28px;
+      background: var(--white);
+      color: var(--primary-blue);
+      border: 1px solid rgba(35,53,132,.12);
+      box-shadow: var(--shadow-soft);
+    }
+    .btn-soft:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      background:
+        radial-gradient(circle at top right, rgba(98,138,182,.18), transparent 30%),
+        radial-gradient(circle at 10% 90%, rgba(188,57,67,.10), transparent 24%),
+        linear-gradient(180deg, #ffffff 0%, #f7f9fd 100%);
+      overflow: hidden;
+      padding-top: 82px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      right: -140px;
+      top: -120px;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(35,53,132,.12) 0%, rgba(98,138,182,.05) 42%, transparent 72%);
+      pointer-events: none;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: -90px;
+      bottom: -120px;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(188,57,67,.12) 0%, transparent 72%);
+      pointer-events: none;
+    }
+    .hero-grid {
+      width: min(var(--container), calc(100% - 40px));
+      margin-inline: auto;
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 42px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+      padding: 40px 0 80px;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.84);
+      border: 1px solid rgba(35,53,132,.09);
+      box-shadow: 0 10px 20px rgba(35,53,132,.06);
+      color: var(--primary-red);
+      font-size: .8rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 22px;
+    }
+    .hero-badge-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--primary-red);
+      box-shadow: 0 0 0 6px rgba(188,57,67,.10);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(.8); opacity: .55; }
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 6vw, 5.7rem);
+      line-height: .98;
+      color: var(--primary-blue);
+      letter-spacing: -.04em;
+      margin-bottom: 24px;
+    }
+    .hero-title .accent { color: var(--primary-red); }
+    .hero-title .light { color: var(--primary-blue-soft); }
+
+    .hero-text {
+      max-width: 650px;
+      font-size: 1.08rem;
+      line-height: 1.9;
+      color: var(--text-soft);
+      margin-bottom: 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 34px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 16px;
+      max-width: 760px;
+    }
+    .metric-card {
+      background: rgba(255,255,255,.82);
+      border: 1px solid rgba(35,53,132,.08);
+      box-shadow: var(--shadow-soft);
+      border-radius: 20px;
+      padding: 18px 18px 16px;
+    }
+    .metric-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--primary-blue);
+      line-height: 1;
+      margin-bottom: 7px;
+    }
+    .metric-label {
+      color: var(--text-soft);
+      font-size: .88rem;
+      line-height: 1.4;
+    }
+
+    .hero-visual {
+      position: relative;
+      min-height: 620px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orbital {
+      position: relative;
+      width: 530px;
+      height: 530px;
+      border-radius: 50%;
+      background: conic-gradient(from 210deg, var(--primary-blue) 0 35%, var(--primary-red) 35% 68%, #c2ccd5 68% 100%);
+      padding: 24px;
+      box-shadow: 0 30px 80px rgba(35,53,132,.18);
+    }
+    .orbital::before {
+      content: "";
+      position: absolute;
+      inset: 24px;
+      border-radius: 50%;
+      background: var(--white);
+      box-shadow: inset 0 0 0 1px rgba(35,53,132,.06);
+    }
+    .orbital-center {
+      position: absolute;
+      inset: 50%;
+      transform: translate(-50%, -50%);
+      width: 62%;
+      text-align: center;
+      z-index: 2;
+    }
+    .orbital-logo {
+      color: var(--primary-blue);
+      font-weight: 800;
+      font-size: 1.3rem;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    .orbital-logo span { color: var(--primary-red); }
+    .orbital-number {
+      font-size: clamp(4rem, 8vw, 7rem);
+      line-height: .9;
+      font-weight: 800;
+      color: var(--primary-blue);
+      letter-spacing: -.04em;
+    }
+    .orbital-sub {
+      margin-top: 12px;
+      font-size: .95rem;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .orb-label {
+      position: absolute;
+      z-index: 3;
+      background: rgba(255,255,255,.92);
+      border: 1px solid rgba(35,53,132,.10);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: .78rem;
+      font-weight: 800;
+      box-shadow: var(--shadow-soft);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      backdrop-filter: blur(8px);
+    }
+    .orb-label.blue { color: var(--primary-blue); top: 54px; left: -8px; }
+    .orb-label.red { color: var(--primary-red); top: 88px; right: -16px; }
+    .orb-label.grey { color: #6b7280; bottom: 44px; left: 50%; transform: translateX(-50%); }
+
+    .floating-card {
+      position: absolute;
+      background: rgba(255,255,255,.90);
+      border: 1px solid rgba(35,53,132,.10);
+      border-radius: 22px;
+      box-shadow: 0 20px 44px rgba(35,53,132,.14);
+      backdrop-filter: blur(14px);
+      padding: 18px;
+    }
+    .card-doctor {
+      width: 280px;
+      right: 0;
+      top: 26px;
+      animation: floatY 5.2s ease-in-out infinite;
+    }
+    .card-signal {
+      width: 240px;
+      left: 8px;
+      bottom: 24px;
+      animation: floatY 6s ease-in-out infinite 1.2s;
+    }
+    @keyframes floatY {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+    .mini-label {
+      font-size: .72rem;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .doctor-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--gradient-brand);
+      color: #fff;
+      font-weight: 800;
+      box-shadow: 0 10px 20px rgba(35,53,132,.16);
+    }
+    .doctor-name {
+      font-weight: 700;
+      color: var(--primary-blue);
+    }
+    .doctor-spec {
+      font-size: .88rem;
+      color: var(--text-soft);
+      margin-top: 3px;
+    }
+    .availability {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--success);
+      font-weight: 700;
+      font-size: .9rem;
+      margin-bottom: 14px;
+    }
+    .availability::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 5px rgba(37,179,138,.12);
+    }
+    .slots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .slot {
+      border-radius: 12px;
+      border: 1px solid rgba(35,53,132,.10);
+      background: #fff;
+      text-align: center;
+      padding: 11px 8px;
+      font-weight: 700;
+      color: var(--primary-blue);
+      transition: .2s ease;
+      cursor: pointer;
+    }
+    .slot.active, .slot:hover {
+      background: var(--primary-blue);
+      color: #fff;
+      border-color: var(--primary-blue);
+    }
+    .vitals {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .vital-box {
+      background: var(--soft-bg);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .vital-box strong {
+      display: block;
+      color: var(--primary-blue);
+      font-size: 1rem;
+      margin-top: 5px;
+    }
+    .vital-box span {
+      color: var(--text-soft);
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      font-weight: 700;
+    }
+
+    .trust-bar {
+      position: relative;
+      z-index: 2;
+      margin-top: -38px;
+    }
+    .trust-grid {
+      width: min(var(--container), calc(100% - 40px));
+      margin-inline: auto;
+      background: #fff;
+      border: 1px solid rgba(35,53,132,.08);
+      box-shadow: var(--shadow-soft);
+      border-radius: 28px;
+      padding: 22px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .trust-item {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 14px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #fff 0%, #f9fbff 100%);
+    }
+    .trust-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: rgba(98,138,182,.12);
+      color: var(--primary-blue);
+    }
+    .trust-item h3 {
+      font-size: 1rem;
+      color: var(--primary-blue);
+      margin-bottom: 4px;
+    }
+    .trust-item p {
+      font-size: .92rem;
+      line-height: 1.6;
+      color: var(--text-soft);
+    }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 22px;
+    }
+    .service-card {
+      background: #fff;
+      border: 1px solid rgba(194,204,213,.45);
+      border-radius: var(--radius-lg);
+      padding: 30px 26px;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+      transition: .3s var(--ease);
+    }
+    .service-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: var(--gradient-brand);
+    }
+    .service-card:hover {
+      transform: translateY(-8px);
+      box-shadow: var(--shadow-hover);
+    }
+    .service-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: rgba(98,138,182,.12);
+      display: grid;
+      place-items: center;
+      margin-bottom: 22px;
+      color: var(--primary-blue);
+    }
+    .service-card h3 {
+      font-size: 1.15rem;
+      color: var(--primary-blue);
+      margin-bottom: 12px;
+    }
+    .service-card p {
+      color: var(--text-soft);
+      line-height: 1.8;
+      font-size: .97rem;
+      margin-bottom: 18px;
+    }
+    .service-link {
+      color: var(--primary-red);
+      font-weight: 700;
+      font-size: .94rem;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: .95fr 1.05fr;
+      gap: 38px;
+      align-items: center;
+    }
+    .about-panel {
+      background: var(--gradient-brand);
+      padding: 38px;
+      border-radius: 30px;
+      color: #fff;
+      box-shadow: 0 26px 60px rgba(35,53,132,.18);
+      position: relative;
+      overflow: hidden;
+    }
+    .about-panel::before {
+      content: "";
+      position: absolute;
+      right: -70px;
+      top: -70px;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.10);
+    }
+    .about-panel h3 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+    .about-panel p {
+      line-height: 1.9;
+      color: rgba(255,255,255,.92);
+      margin-bottom: 28px;
+    }
+    .about-bullets {
+      display: grid;
+      gap: 14px;
+    }
+    .about-bullet {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.18);
+      backdrop-filter: blur(8px);
+    }
+    .about-bullet span:first-child {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255,255,255,.18);
+      font-weight: 800;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    .feature-card {
+      background: #fff;
+      border-radius: 22px;
+      border: 1px solid rgba(35,53,132,.08);
+      padding: 24px;
+      box-shadow: var(--shadow-soft);
+    }
+    .feature-card h4 {
+      color: var(--primary-blue);
+      font-size: 1.05rem;
+      margin-bottom: 10px;
+    }
+    .feature-card p {
+      color: var(--text-soft);
+      line-height: 1.75;
+      font-size: .95rem;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: .95fr 1.05fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .steps-list {
+      display: grid;
+      gap: 16px;
+    }
+    .step-item {
+      display: flex;
+      gap: 18px;
+      padding: 20px;
+      border-radius: 22px;
+      background: #fff;
+      border: 1px solid rgba(35,53,132,.08);
+      box-shadow: var(--shadow-soft);
+      cursor: pointer;
+      transition: .28s var(--ease);
+      opacity: .75;
+    }
+    .step-item.active {
+      transform: translateX(8px);
+      border-color: rgba(188,57,67,.26);
+      opacity: 1;
+    }
+    .step-number {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: rgba(98,138,182,.12);
+      color: var(--primary-blue);
+      font-weight: 800;
+      font-size: 1rem;
+    }
+    .step-item.active .step-number {
+      background: var(--primary-red);
+      color: #fff;
+    }
+    .step-item h3 {
+      color: var(--primary-blue);
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+    }
+    .step-item p {
+      color: var(--text-soft);
+      line-height: 1.7;
+      font-size: .95rem;
+    }
+
+    .steps-visual {
+      background: linear-gradient(145deg, #18254f 0%, #233584 62%, #31479e 100%);
+      border-radius: 32px;
+      padding: 30px;
+      color: #fff;
+      box-shadow: 0 30px 80px rgba(24,37,79,.24);
+      position: relative;
+      overflow: hidden;
+      min-height: 520px;
+    }
+    .steps-visual::before {
+      content: "";
+      position: absolute;
+      right: -60px;
+      top: -60px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.08);
+    }
+    .app-window {
+      position: relative;
+      z-index: 1;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 24px;
+      padding: 18px;
+      backdrop-filter: blur(10px);
+    }
+    .window-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .window-top span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.55);
+    }
+    .visual-stack {
+      display: grid;
+      gap: 14px;
+    }
+    .visual-block {
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .visual-label {
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: rgba(255,255,255,.7);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .visual-main {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    .numbers-grid {
+      display: grid;
+      grid-template-columns: repeat(4,1fr);
+      gap: 20px;
+    }
+    .number-card {
+      background: #fff;
+      border: 1px solid rgba(35,53,132,.08);
+      border-radius: 24px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: var(--shadow-soft);
+    }
+    .number-card strong {
+      display: block;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 1;
+      color: var(--primary-blue);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .number-card strong span { color: var(--primary-red); }
+    .number-card p {
+      color: var(--text-soft);
+      line-height: 1.6;
+    }
+
+    .news-grid {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 24px;
+    }
+    .news-featured,
+    .news-list-card {
+      background: #fff;
+      border: 1px solid rgba(35,53,132,.08);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+      transition: .28s var(--ease);
+    }
+    .news-featured:hover,
+    .news-list-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-hover);
+    }
+    .news-cover {
+      height: 290px;
+      background: var(--gradient-brand);
+      position: relative;
+      overflow: hidden;
+    }
+    .news-cover::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .news-chip {
+      position: absolute;
+      left: 22px;
+      top: 22px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.92);
+      color: var(--primary-red);
+      font-size: .75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .news-body {
+      padding: 26px;
+    }
+    .news-date {
+      color: var(--primary-red);
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .news-title {
+      color: var(--primary-blue);
+      font-size: 1.45rem;
+      line-height: 1.35;
+      margin-bottom: 14px;
+      font-weight: 800;
+    }
+    .news-text {
+      color: var(--text-soft);
+      line-height: 1.85;
+      font-size: .98rem;
+    }
+    .news-list {
+      display: grid;
+      gap: 18px;
+    }
+    .news-list-card {
+      padding: 22px;
+    }
+    .news-list-card h3 {
+      color: var(--primary-blue);
+      line-height: 1.5;
+      font-size: 1.02rem;
+      margin-top: 8px;
+    }
+
+    .cta-section {
+      padding: 0 0 100px;
+      background: linear-gradient(180deg, var(--light-bg) 0%, #ffffff 100%);
+    }
+    .cta-box {
+      width: min(var(--container), calc(100% - 40px));
+      margin-inline: auto;
+      background: var(--gradient-brand);
+      border-radius: 34px;
+      padding: 48px;
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 34px;
+      align-items: center;
+      color: #fff;
+      box-shadow: 0 30px 80px rgba(35,53,132,.22);
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-box::before {
+      content: "";
+      position: absolute;
+      right: -90px;
+      top: -60px;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.10);
+    }
+    .cta-box h2 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 3.5vw, 3.4rem);
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+    .cta-box p {
+      line-height: 1.9;
+      color: rgba(255,255,255,.92);
+      font-size: 1rem;
+    }
+
+    .login-card {
+      background: rgba(255,255,255,.94);
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 28px;
+      padding: 28px;
+      color: var(--text-dark);
+      box-shadow: 0 18px 50px rgba(24,37,79,.18);
+      position: relative;
+      z-index: 1;
+    }
+    .login-card h3 {
+      color: var(--primary-blue);
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+    .login-card .sub {
+      color: var(--text-soft);
+      margin-bottom: 22px;
+      line-height: 1.7;
+    }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: .92rem;
+      color: var(--primary-blue);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .field input {
+      width: 100%;
+      height: 54px;
+      border-radius: 14px;
+      border: 1px solid rgba(35,53,132,.12);
+      padding: 0 16px;
+      background: #fff;
+      color: var(--text-dark);
+      outline: none;
+      transition: .2s ease;
+    }
+    .field input:focus {
+      border-color: var(--primary-blue);
+      box-shadow: 0 0 0 4px rgba(98,138,182,.14);
+    }
+    .helper-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      font-size: .92rem;
+    }
+    .helper-row a {
+      color: var(--primary-red);
+      font-weight: 700;
+    }
+    .full-btn {
+      width: 100%;
+      height: 54px;
+      border-radius: 16px;
+      border: none;
+      background: var(--primary-red);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      transition: .25s var(--ease);
+      box-shadow: 0 14px 28px rgba(188,57,67,.24);
+    }
+    .full-btn:hover {
+      background: var(--primary-red-dark);
+      transform: translateY(-2px);
+    }
+    .login-footer {
+      margin-top: 18px;
+      text-align: center;
+      color: var(--text-soft);
+      font-size: .92rem;
+      line-height: 1.8;
+    }
+    .login-footer a {
+      color: var(--primary-blue);
+      font-weight: 700;
+    }
+
+    .footer {
+      background: #14204a;
+      color: rgba(255,255,255,.76);
+      padding: 72px 0 28px;
+    }
+    .footer-grid {
+      width: min(var(--container), calc(100% - 40px));
+      margin-inline: auto;
+      display: grid;
+      grid-template-columns: 1.3fr .8fr .8fr .9fr;
+      gap: 30px;
+      padding-bottom: 34px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+    .footer-brand h3 {
+      color: #fff;
+      font-size: 1.5rem;
+      margin-bottom: 14px;
+    }
+    .footer-brand p {
+      line-height: 1.9;
+      max-width: 340px;
+      color: rgba(255,255,255,.70);
+    }
+    .footer-col h4 {
+      font-size: .8rem;
+      color: rgba(255,255,255,.5);
+      text-transform: uppercase;
+      letter-spacing: .10em;
+      margin-bottom: 16px;
+    }
+    .footer-col a {
+      display: block;
+      color: rgba(255,255,255,.82);
+      margin-bottom: 11px;
+      transition: .2s ease;
+    }
+    .footer-col a:hover { color: #fff; }
+    .footer-bottom {
+      width: min(var(--container), calc(100% - 40px));
+      margin-inline: auto;
+      padding-top: 22px;
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: .9rem;
+      color: rgba(255,255,255,.58);
+    }
+
+    .fade-up {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity .7s var(--ease), transform .7s var(--ease);
+    }
+    .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1150px) {
+      .hero-grid,
+      .about-grid,
+      .steps-grid,
+      .cta-box,
+      .news-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-visual {
+        min-height: auto;
+        padding-top: 30px;
+      }
+      .services-grid,
+      .numbers-grid,
+      .trust-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .footer-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .navbar { height: 74px; }
+      .hero { padding-top: 74px; }
+      .nav-links { display: none; }
+      .nav-actions .btn-outline { display: none; }
+      .hero-metrics,
+      .feature-grid,
+      .services-grid,
+      .numbers-grid,
+      .trust-grid,
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+      .orbital {
+        width: 360px;
+        height: 360px;
+      }
+      .card-doctor,
+      .card-signal {
+        position: static;
+        width: 100%;
+        margin-top: 16px;
+        animation: none;
+      }
+      .hero-visual {
+        display: grid;
+        gap: 16px;
+      }
+      .orb-label {
+        font-size: .68rem;
+        padding: 8px 12px;
+      }
+      .cta-box,
+      .steps-visual,
+      .about-panel,
+      .login-card {
+        padding: 28px;
+      }
+      .section { padding: 82px 0; }
+    }
+
+    @media (max-width: 480px) {
+      .orbital {
+        width: 300px;
+        height: 300px;
+      }
+      .hero-title {
+        font-size: 2.5rem;
+      }
+      .hero-actions .btn,
+      .btn-soft,
+      .btn-primary {
+        width: 100%;
+      }
+      .slots,
+      .vitals {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-wrap">
+      <a href="#accueil" class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 8-4-16-3 8H2" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Comitas e-Health</div>
+          <div class="brand-sub">Côte d'Ivoire</div>
+        </div>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#accueil">Accueil</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#produit">Produit</a></li>
+        <li><a href="#actualites">Actualités</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="{% url 'web:login' %}" class="btn btn-primary">Accéder à la plateforme</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero" id="accueil">
+    <div class="hero-grid">
+      <div class="hero-copy fade-up visible">
+        <div class="hero-badge">
+          <span class="hero-badge-dot"></span>
+          La télémédecine 360°
+        </div>
+
+        <h1 class="hero-title">
+          Une santé <span class="accent">fiable</span>,<br />
+          <span class="light">rapide</span> et connectée<br />
+          pour tous.
+        </h1>
+
+        <p class="hero-text">
+          Comitas e-Health met la technologie au service de votre bien-être avec une expérience moderne,
+          rassurante et professionnelle. Téléconsultation, services médicaux et équipement médical réunis
+          dans un même écosystème digital.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#produit" class="btn btn-primary">Découvrir la plateforme</a>
+          <a href="#services" class="btn btn-soft">Voir nos services</a>
+        </div>
+
+        <div class="hero-metrics">
+          <div class="metric-card">
+            <div class="metric-value">360°</div>
+            <div class="metric-label">Approche globale des soins</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">24/7</div>
+            <div class="metric-label">Disponibilité continue</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">+48</div>
+            <div class="metric-label">Médecins partenaires</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">98%</div>
+            <div class="metric-label">Satisfaction des patients</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual fade-up visible">
+        <div class="orbital">
+          <div class="orbital-center">
+            <div class="orbital-logo"><span>Comitas</span> e-Health</div>
+            <div class="orbital-number">360°</div>
+            <div class="orbital-sub">Connexion · Services médicaux · Équipement médical</div>
+          </div>
+
+          <div class="orb-label blue">Équipement médical</div>
+          <div class="orb-label red">Connexions fiables</div>
+          <div class="orb-label grey">Services médicaux</div>
+        </div>
+
+        <div class="floating-card card-doctor">
+          <div class="mini-label">Prochaine disponibilité</div>
+          <div class="doctor-row">
+            <div class="avatar">AK</div>
+            <div>
+              <div class="doctor-name">Dr. Koné Aminata</div>
+              <div class="doctor-spec">Médecin généraliste</div>
+            </div>
+          </div>
+          <div class="availability">Disponible aujourd'hui</div>
+          <div class="slots">
+            <div class="slot">09h00</div>
+            <div class="slot active">10h30</div>
+            <div class="slot">14h00</div>
+            <div class="slot">16h30</div>
+          </div>
+          <a href="#connexion" class="btn btn-primary" style="width:100%;">Prendre rendez-vous</a>
+        </div>
+
+        <div class="floating-card card-signal">
+          <div class="mini-label">Suivi médical en temps réel</div>
+          <div class="vitals">
+            <div class="vital-box"><span>TA</span><strong>120/80</strong></div>
+            <div class="vital-box"><span>FC</span><strong>72 bpm</strong></div>
+            <div class="vital-box"><span>SpO2</span><strong>98%</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="trust-bar">
+    <div class="trust-grid">
+      <div class="trust-item fade-up">
+        <div class="trust-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div>
+          <h3>Données sécurisées</h3>
+          <p>Des accès protégés et un environnement fiable pour les patients et les professionnels.</p>
+        </div>
+      </div>
+      <div class="trust-item fade-up">
+        <div class="trust-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+        </div>
+        <div>
+          <h3>Réponse rapide</h3>
+          <p>Prise en charge accélérée pour une expérience plus fluide et plus rassurante.</p>
+        </div>
+      </div>
+      <div class="trust-item fade-up">
+        <div class="trust-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 8-4-16-3 8H2"/></svg>
+        </div>
+        <div>
+          <h3>Suivi continu</h3>
+          <p>Mesures, ordonnances, rendez-vous et alertes réunis dans un même parcours de soin.</p>
+        </div>
+      </div>
+      <div class="trust-item fade-up">
+        <div class="trust-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <div>
+          <h3>Plateforme unique</h3>
+          <p>Une seule interface pour consulter, organiser, suivre et piloter toute l'activité.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="section" id="services">
+    <div class="container">
+      <div class="section-kicker">Nos services</div>
+      <h2 class="section-title">Une offre médicale <span class="accent">plus séduisante</span>, plus claire et plus efficace.</h2>
+      <p class="section-subtitle">
+        Votre image de marque repose sur trois couleurs fortes. Nous les utilisons ici pour créer un site premium,
+        rassurant et moderne, parfaitement adapté à la télémédecine.
+      </p>
+
+      <div class="services-grid">
+        <article class="service-card fade-up">
+          <div class="service-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8"/><path d="M12 18v3"/></svg>
+          </div>
+          <h3>Téléconsultation</h3>
+          <p>Consultez un médecin à distance depuis votre téléphone, tablette ou ordinateur, dans une interface simple et rassurante.</p>
+          <a class="service-link" href="#produit">Découvrir</a>
+        </article>
+
+        <article class="service-card fade-up">
+          <div class="service-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.8"/></svg>
+          </div>
+          <h3>Visite à domicile</h3>
+          <p>Offrez une prise en charge de proximité avec déplacement à domicile pour soins, suivi et actes de terrain.</p>
+          <a class="service-link" href="#produit">Découvrir</a>
+        </article>
+
+        <article class="service-card fade-up">
+          <div class="service-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 8-4-16-3 8H2"/></svg>
+          </div>
+          <h3>Suivi chronique</h3>
+          <p>Centralisez les constantes, rappels et alertes afin de suivre les patients sur le long terme avec précision.</p>
+          <a class="service-link" href="#produit">Découvrir</a>
+        </article>
+
+        <article class="service-card fade-up">
+          <div class="service-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </div>
+          <h3>Ordonnances & dossier</h3>
+          <p>Regroupez les prescriptions, comptes rendus et historiques dans un espace digital propre et professionnel.</p>
+          <a class="service-link" href="#produit">Découvrir</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container about-grid">
+      <div class="about-panel fade-up">
+        <h3>Comitas e-Health 360°</h3>
+        <p>
+          Cette version de la vitrine reprend les trois couleurs de votre image de marque pour créer une présence web plus forte.
+          Le bleu rassure, le rouge attire l'attention sur les actions, et le gris équilibre l'ensemble avec une touche institutionnelle.
+        </p>
+
+        <div class="about-bullets">
+          <div class="about-bullet"><span>1</span><span>Une image plus premium et plus moderne</span></div>
+          <div class="about-bullet"><span>2</span><span>Une hiérarchie visuelle plus nette</span></div>
+          <div class="about-bullet"><span>3</span><span>Une meilleure mise en valeur du bouton Connexion</span></div>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <div class="feature-card fade-up">
+          <h4>Couleurs cohérentes</h4>
+          <p>La palette bleue, rouge et grise est utilisée avec équilibre sur toute la page pour renforcer votre identité.</p>
+        </div>
+        <div class="feature-card fade-up">
+          <h4>Sections aérées</h4>
+          <p>Les espaces, ombres et cartes améliorent le confort visuel et donnent un rendu plus professionnel.</p>
+        </div>
+        <div class="feature-card fade-up">
+          <h4>Approche responsive</h4>
+          <p>Le design s'adapte aux écrans mobiles et tablettes afin d'offrir une expérience homogène partout.</p>
+        </div>
+        <div class="feature-card fade-up">
+          <h4>Connexion valorisée</h4>
+          <p>Le parcours vers la plateforme métier est visible dès l'entête et reste accessible sur toute la page.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="produit">
+    <div class="container">
+      <div class="section-kicker">Comment ça marche</div>
+      <h2 class="section-title">Une expérience simple, <span class="accent">fluide</span> et élégante.</h2>
+      <p class="section-subtitle">
+        Le parcours utilisateur a été pensé pour rassurer dès le premier contact et faciliter l'accès à la plateforme.
+      </p>
+
+      <div class="steps-grid">
+        <div class="steps-list" id="steps-list">
+          <article class="step-item active fade-up" data-step="1">
+            <div class="step-number">1</div>
+            <div>
+              <h3>Créer un compte</h3>
+              <p>Le patient ou le professionnel accède à la plateforme via une interface simple et bien structurée.</p>
+            </div>
+          </article>
+          <article class="step-item fade-up" data-step="2">
+            <div class="step-number">2</div>
+            <div>
+              <h3>Choisir un service</h3>
+              <p>Téléconsultation, visite à domicile, suivi, coordination ou accès à l'équipement médical.</p>
+            </div>
+          </article>
+          <article class="step-item fade-up" data-step="3">
+            <div class="step-number">3</div>
+            <div>
+              <h3>Traiter la demande</h3>
+              <p>Les professionnels prennent en charge la consultation, la mission ou le suivi dans un espace dédié.</p>
+            </div>
+          </article>
+          <article class="step-item fade-up" data-step="4">
+            <div class="step-number">4</div>
+            <div>
+              <h3>Assurer le suivi</h3>
+              <p>Ordonnances, constantes, rappels et historique restent accessibles dans un environnement sécurisé.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="steps-visual fade-up">
+          <div class="app-window">
+            <div class="window-top"><span></span><span></span><span></span></div>
+            <div class="visual-stack">
+              <div class="visual-block">
+                <div class="visual-label">Rendez-vous confirmé</div>
+                <div class="visual-main">Dr. Yao Kouadio · Demain à 10h30</div>
+              </div>
+              <div class="visual-block">
+                <div class="visual-label">Suivi des constantes</div>
+                <div class="visual-main">TA : 120/80 · FC : 72 bpm · SpO2 : 98%</div>
+              </div>
+              <div class="visual-block">
+                <div class="visual-label">Ordonnance électronique</div>
+                <div class="visual-main">Paracétamol 500 mg · Amoxicilline 1 g · Suivi sur 5 jours</div>
+              </div>
+              <div class="visual-block">
+                <div class="visual-label">Mission terrain</div>
+                <div class="visual-main">Agent médical en route · Arrivée estimée dans 18 min</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-kicker">Chiffres clés</div>
+      <h2 class="section-title">Des indicateurs qui renforcent la <span class="accent">confiance</span>.</h2>
+      <p class="section-subtitle">Présentez vos performances de manière sobre, moderne et très visuelle.</p>
+
+      <div class="numbers-grid">
+        <div class="number-card fade-up"><strong>1 200<span>+</span></strong><p>Patients actifs</p></div>
+        <div class="number-card fade-up"><strong>48</strong><p>Médecins partenaires</p></div>
+        <div class="number-card fade-up"><strong>5 400<span>+</span></strong><p>Consultations réalisées</p></div>
+        <div class="number-card fade-up"><strong>&lt; 30<span>min</span></strong><p>Temps moyen de réponse</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="actualites">
+    <div class="container">
+      <div class="section-kicker">Actualités</div>
+      <h2 class="section-title">Une vitrine qui valorise aussi vos <span class="accent">avancées</span>.</h2>
+      <p class="section-subtitle">Vous pouvez publier ici vos annonces, innovations, partenariats et actions de santé publique.</p>
+
+      <div class="news-grid">
+        <article class="news-featured fade-up">
+          <div class="news-cover">
+            <div class="news-chip">À la une</div>
+          </div>
+          <div class="news-body">
+            <div class="news-date">15 Avril 2026</div>
+            <h3 class="news-title">Comitas e-Health renforce sa plateforme 360° pour un accès plus rapide aux soins médicaux</h3>
+            <p class="news-text">Nouvelle expérience digitale, meilleure prise en charge, interface plus moderne et plus rassurante pour les patients comme pour les professionnels de santé.</p>
+          </div>
+        </article>
+
+        <div class="news-list">
+          <article class="news-list-card fade-up">
+            <div class="news-date">3 Avril 2026</div>
+            <h3>Extension du service de visite à domicile dans plusieurs zones d'Abidjan</h3>
+          </article>
+          <article class="news-list-card fade-up">
+            <div class="news-date">20 Mars 2026</div>
+            <h3>De nouveaux médecins spécialistes rejoignent l'écosystème Comitas e-Health</h3>
+          </article>
+          <article class="news-list-card fade-up">
+            <div class="news-date">12 Mars 2026</div>
+            <h3>Mise en avant de la télémédecine comme réponse moderne aux besoins de proximité</h3>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section" id="connexion">
+    <div class="cta-box">
+      <div>
+        <div class="section-kicker" style="color:#fff; margin-bottom:14px;">Espace professionnel</div>
+        <h2>Accédez à votre espace de travail en toute simplicité.</h2>
+        <p>
+          Administrateurs, médecins, secrétaires, agents terrain et patients peuvent se connecter à leur interface dédiée.
+          La mise en avant du bouton de connexion renforce la clarté du parcours dès la première visite.
+        </p>
+      </div>
+
+      <div class="login-card">
+        <h3>Connexion</h3>
+        <p class="sub">Entrez vos identifiants pour accéder à votre espace sécurisé.</p>
+
+        <form method="post" action="/login/">
+          {% csrf_token %}
+          <div class="field">
+            <label for="email">Adresse email</label>
+            <input id="email" name="email" type="email" placeholder="votre@email.com" required />
+          </div>
+          <div class="field">
+            <label for="password">Mot de passe</label>
+            <input id="password" name="password" type="password" placeholder="••••••••" required />
+          </div>
+          <div class="helper-row">
+            <span>Accès réservé aux utilisateurs habilités</span>
+            <a href="/password-reset/">Mot de passe oublié ?</a>
+          </div>
+          <button class="full-btn" type="submit">Se connecter</button>
+        </form>
+
+        <div class="login-footer">
+          Vous êtes patient ? <a href="/register/">Créer un compte gratuit</a><br />
+          Disponible aussi sur mobile et tablette.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer" id="contact">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <h3>Comitas e-Health</h3>
+        <p>La technologie au service de votre bien-être pour un accès rapide, fiable et efficace aux soins médicaux.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Navigation</h4>
+        <a href="#accueil">Accueil</a>
+        <a href="#services">Services</a>
+        <a href="#produit">Produit</a>
+        <a href="#actualites">Actualités</a>
+      </div>
+      <div class="footer-col">
+        <h4>Légal</h4>
+        <a href="#">Mentions légales</a>
+        <a href="#">Confidentialité</a>
+        <a href="#">Conditions d'utilisation</a>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <a href="mailto:contact@comitas.ci">contact@comitas.ci</a>
+        <a href="tel:+22500000000">+225 00 00 00 00 00</a>
+        <a href="#">Abidjan, Côte d'Ivoire</a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2026 Comitas e-Health CI. Tous droits réservés.</span>
+      <span>Design vitrine basé sur votre palette bleu · rouge · gris.</span>
+    </div>
+  </footer>
+
+  <script>
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 20);
+    }, { passive: true });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+    document.querySelectorAll('a[href^="#"]').forEach(link => {
+      link.addEventListener('click', function(e) {
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    document.querySelectorAll('.slot').forEach(slot => {
+      slot.addEventListener('click', () => {
+        document.querySelectorAll('.slot').forEach(s => s.classList.remove('active'));
+        slot.classList.add('active');
+      });
+    });
+
+    const steps = document.querySelectorAll('.step-item');
+    let currentStep = 0;
+
+    function activateStep(index) {
+      steps.forEach(step => step.classList.remove('active'));
+      steps[index].classList.add('active');
+    }
+
+    steps.forEach((step, index) => {
+      step.addEventListener('click', () => {
+        currentStep = index;
+        activateStep(currentStep);
+      });
+    });
+
+    setInterval(() => {
+      currentStep = (currentStep + 1) % steps.length;
+      activateStep(currentStep);
+    }, 3800);
+  </script>
+</body>
+</html>
